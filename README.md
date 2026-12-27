@@ -63,7 +63,7 @@ Open http://127.0.0.1:4174 in two separate browser profiles. SQLite is in memory
 
 **Cloudflare** supports multiplayer via a Worker with a private D1 database bound as `DB`. For static Pages hosting, upload the contents of a fresh `npm run pages` build. Static hosting alone supports local modes only.
 
-See [release and rollback](RELEASE.md), [security policy](SECURITY.md) and [release report](RELEASE-0.3.2.md). The [iOS project](ios/README.md) bundles the offline game with native replay storage, export and haptics. Signing and App Store distribution are separate steps.
+See [release and rollback](RELEASE.md), [security policy](SECURITY.md) and [release report](RELEASE-0.3.2.md). The [iOS project](ios/README.md) bundles the offline game with native replay storage, export and haptics. The [unsigned simulator check](https://github.com/Jimmygodlight/chess-6x6/actions/runs/52087401698) passed on Xcode 16.4. Signing, physical device checks and App Store distribution are separate steps.
 
 ## Install and play offline
 

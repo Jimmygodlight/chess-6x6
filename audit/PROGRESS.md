@@ -8,7 +8,7 @@
 - [x] Compare clean build digest, test local recovery and verify Cloudflare dry run
 - [x] Exercise Chromium, Firefox and WebKit web paths and measure responsiveness
 - [x] Publish source under the owner's GitHub account and run hosted security checks
-- [ ] Verify unsigned iPhone simulator build, launch and basic gameplay
+- [x] Verify unsigned iPhone simulator build, launch and basic gameplay on Xcode 16.4
 - [ ] Owner selects Cloudflare account and starts deployment via the button (deferred)
 - [ ] Verify the new public host, provider recovery and account limits after deployment
 - [ ] Physical Apple devices, distribution signing and store review

@@ -13,7 +13,7 @@
 | Medium | Native compilation and file loading were untested on Apple tooling. | Added a read-only macOS simulator workflow with an isolated device and a test-only build flag. See the result below. |
 | Low | Replacing controls during board updates could lose focus. Early sound setup added work when opening a dialog. | Keep unchanged elements, avoid unrelated updates when flipping, defer optional audio setup where supported and test the visible controls and focus. |
 
-The rules, replay format and database schema remain unchanged. The [0.3.1 report](RELEASE-REPORT.md) records earlier gameplay and security fixes by severity. The deployment work introduces no new end-user screen. One page covers four main modes, with online play, settings, game setup, installation and recovery dialogs. See the [feature map](audit/SCOPE.md) and [native inventory](audit/IOS.md).
+A signed-out HTTPS request to the existing game returned 200 and matched the recorded 0.3.1 HTML digest. The rules, replay format and database schema remain unchanged. The [0.3.1 report](RELEASE-REPORT.md) records earlier gameplay and security fixes by severity. The deployment work introduces no new end-user screen. One page covers four main modes, with online play, settings, game setup, installation and recovery dialogs. See the [feature map](audit/SCOPE.md) and [native inventory](audit/IOS.md).
 
 ## Verification
 
@@ -21,7 +21,7 @@ The rules, replay format and database schema remain unchanged. The [0.3.1 report
 - Chromium passed **197 of 197 interaction paths in 35 areas**, including expected 404 and 503 recovery cases. The journeys observed 85 distinct control identifiers. With the additional web inputs and bridge checks, the existing inventory covers 91 web controls and one iOS-only web entry. All 92 passed at their stated web or simulated bridge boundaries. The separate 22 native controls have no individual end-to-end result. Count them as blocked for that assessment, with zero recorded control failures.
 - Chromium checked 54 rendered layouts and 27 axe scans with zero reported failures. The offline test verified 17 cached resources, saved play, cache repair, release changes and simulated installation. These checks cannot establish full accessibility or actual device installation.
 - Firefox 162.0.1 and WebKit 27.2 passed bot play, undo, rapid input, Chess960, replay, puzzles, two-seat play, move synchronization and refresh. Firefox initially failed to start under the restricted runner. Both engines passed on a retry with isolated browser profiles. WebKit on Linux does not cover Safari on a physical iPhone.
-- The [macOS simulator run](https://github.com/Jimmygodlight/chess-6x6/actions/runs/52087401698) checks an unsigned build on a disposable iPhone simulator. The simulated web bridge alone does not verify native execution.
+- The [macOS simulator run](https://github.com/Jimmygodlight/chess-6x6/actions/runs/52087401698) **passed**. Xcode 16.4 compiled the unsigned app and launched it on a new iPhone simulator. WebKit loaded the bundled file, played a2–a3, undid it and opened Chess960 position 518. This covers the native startup and replay integration. Manual device and native control coverage remain open.
 - The local Worker and D1 test covered the page and framing policy, two seats, en passant, reload and draw agreement. A second local migration run had no remaining work. The SQLite restore test preserved both seats, standard and Chess960 starts and replayed committed turns. Cloudflare dry runs showed only the intended D1 binding and a 633.93 KiB compressed upload. An empty ID stopped the preflight and a synthetic provisioned configuration passed it. No real database or provider rollback was exercised.
 
 ## Security and operations
@@ -52,7 +52,7 @@ Board flips were faster in both updated samples. Paint times varied substantiall
 - **Medium for iOS** — Complete physical-device checks, the native UI inventory, VoiceOver, haptics, file handling, signing and privacy review before attempting App Store distribution.
 - **Low for the pilot** — Collect representative device timings and watch regressions. The optional direct deployment uses the original repository. If using the button, merge reviewed changes into the new connected repository for subsequent releases.
 
-The original README commit is preserved. [1a4ef75](https://github.com/Jimmygodlight/chess-6x6/commit/1a4ef75) imported 0.3.1, [aa40bd8](https://github.com/Jimmygodlight/chess-6x6/commit/aa40bd8) documented public source ownership and [defae8f](https://github.com/Jimmygodlight/chess-6x6/commit/defae8f) introduced the 0.3.2 deployment, interface and CI changes.
+The original README commit is preserved. [1a4ef75](https://github.com/Jimmygodlight/chess-6x6/commit/1a4ef75) imported 0.3.1, [aa40bd8](https://github.com/Jimmygodlight/chess-6x6/commit/aa40bd8) documented public source ownership and [defae8f](https://github.com/Jimmygodlight/chess-6x6/commit/defae8f) introduced the 0.3.2 deployment, interface and CI changes. [2341d4a](https://github.com/Jimmygodlight/chess-6x6/commit/2341d4a) added the deployment button and release guide.
 
 | Area | Assessment |
 | --- | --- |
