@@ -27,3 +27,25 @@ backups/
 one-knight.html
 
 .vercel/
+
+# Local credentials, provider state and private backups
+.envrc
+.git-credentials
+.netrc
+.pypirc
+.aws/
+.ssh/
+credentials
+credentials.json
+service-account.json
+service_account.json
+*firebase-adminsdk*.json
+id_rsa
+id_ecdsa
+id_ed25519
+id_dsa
+*.ppk
+*.jks
+*.kdbx
+*.tfstate
+*.tfstate.backup

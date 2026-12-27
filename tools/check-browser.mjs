@@ -27,6 +27,8 @@ const context = async (url, width) => {
       return route.abort()
     }
     const headers = await request.allHeaders()
+    if (u.pathname === '/api/room' && headers.referer)
+      assert.ok(headers.referer === host + '/', 'Room request disclosed the referring path or query')
     const init = { method: request.method(), headers, body: request.postDataBuffer() || undefined }
     const response = await worker.fetch(new Request(u.href, init), { DB: db })
     if (response.status >= 400) refusals++
@@ -77,7 +79,7 @@ const noErrors = async (p) => {
   assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth))
 }
 try {
-  const a = await context(host + '/', 1280)
+  const a = await context(host + '/?source=private-test', 1280)
   await move(a, 'a2', 'a3')
   await a.locator('.move').nth(1).waitFor()
   await noErrors(a)
@@ -87,6 +89,10 @@ try {
   await a.selectOption('#clock-minutes', '7')
   await a.selectOption('#clock-increment', '4')
   await a.locator('[data-val="w"]').click()
+  await press(a, 'privacy')
+  await a.locator('#privacy button').click()
+  await a.locator('#privacy').waitFor({ state: 'detached' })
+  assert.equal(sql.prepare('SELECT COUNT(*) AS count FROM matches').get().count, 0)
   assert.equal(await a.inputValue('#clock-minutes'), '7')
   assert.equal(await a.inputValue('#clock-increment'), '4')
   await press(a, 'createInvite')
@@ -97,6 +103,12 @@ try {
   assert.match(await b.innerText('.room-details'), /7 \+ 4/)
   assert.match(await b.innerText('dialog'), /7 min each, plus 4 sec per move. Starts when you join/)
   assert.equal(await b.locator('[data-option=clock], .time-custom').count(), 0)
+  await press(b, 'privacy')
+  assert.ok(await b.locator('#privacy').evaluate(el => !el.textContent.includes(location.hash.slice(6))))
+  await b.keyboard.press('Escape')
+  await b.locator('#privacy').waitFor({ state: 'detached' })
+  assert.ok(await b.evaluate(() => !Object.keys(localStorage).some(k => k.startsWith('knight-v1-seat-'))))
+  assert.ok(await a.locator('dialog[open] input[data-invite]').isVisible())
   await press(b, 'join')
   await a.locator('dialog[open]').waitFor({ state: 'hidden' })
   for (const player of [a, b]) {

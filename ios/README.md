@@ -6,7 +6,7 @@ Open [Rankshift.xcodeproj](Rankshift.xcodeproj) in Xcode 16 or later. Select **R
 | --- | --- |
 | Display name | Rankshift Chess |
 | Bundle identifier | `com.jimmygodlight.rankshiftchess` |
-| Version | 0.3.4, build 5 |
+| Version | 0.3.5, build 6 |
 | Platforms | iPhone and iPad, iOS 16 or later |
 | Signing | No team selected or credentials included |
 
@@ -17,13 +17,17 @@ Open [Rankshift.xcodeproj](Rankshift.xcodeproj) in Xcode 16 or later. Select **R
 - Open **Settings → Replay library & haptics** to revisit up to 100 saved games, browse Files, paste a replay code or link, or turn move feedback on or off. Swipe left or use the game’s menu, then confirm removal. Replay links are parsed locally. The app never follows the link.
 - Open a `.rankshift` document from Files to review a game. The app validates its moves. The current local game stays available under **Play**. Choosing **Play from here** can replace it after confirmation.
 
-A replay file is plain UTF-8 text containing one game code. Files are limited to 4 KiB. Only the rule set, starting position and moves travel with the code. Older games and current standard and Chess960 codes are supported. A room invitation is separate from a replay.
+A replay file is plain UTF-8 text containing one game code. Use a regular .rankshift file of at most 4 KiB containing one code. Paste a code or HTTP(S) replay link in the replay library to import it directly. The app checks the code locally and never opens the URL. Only the rule set, starting position and moves travel with the code. Older games and current standard and Chess960 codes are supported. A room invitation is separate from a replay.
 
 ## How it runs
 
 SwiftUI presents the game and native replay library. WebKit opens the bundled [Board.html](Rankshift/Board.html) with read access limited to that file. The navigation delegate allows only this document, and the document policy restricts scripts and styles by digest and denies network connections. An isolated WebKit script handles replay actions and haptic events. Native input is passed as a value to the existing replay importer.
 
 The game uses persistent WebKit storage for local play, puzzles and preferences. The native library and haptic preference use app-specific user defaults. The app has no analytics, sign-in, tracking or multiplayer service. The included privacy manifest declares the use of app-specific defaults. Uninstalling the app may remove local data. Export games to Files to keep separate copies.
+
+## Privacy
+
+**Settings → Privacy policy** opens the bundled [privacy policy](../PRIVACY.md) without a network request. The iOS app processes gameplay locally. Its privacy manifest declares no tracking or collected data and records the use of app-specific defaults. The multiplayer section applies to the hosted web game. Before App Store submission, provide an operator contact and a public, stable HTTPS policy URL, verify the URL opens without sign-in, and confirm App Privacy answers against the final signed build and any added services.
 
 ## Refresh the game after changing web code
 
@@ -60,7 +64,7 @@ Before distribution, test on an iPhone and iPad in airplane mode. Check rotation
 
 For a device build, select your own team under **Signing & Capabilities** and verify the bundle identifier is available to that team. App Store distribution also needs a signed archive, a store listing, privacy disclosures and Apple review. This project includes no signing identities or provisioning profiles.
 
-## Recovery checks for version 0.3.4
+## Recovery checks for version 0.3.5
 
 - If a board fails to load within 15 seconds, use **Try again**. A WebKit process exit retries automatically once within a 30-second window.
 - Opening a replay from Files can be cancelled. A 15-second deadline dismisses a stuck import. A late result must never replace a newer selection.

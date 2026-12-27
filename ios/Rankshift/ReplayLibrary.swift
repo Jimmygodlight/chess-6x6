@@ -1,3 +1,4 @@
+import Darwin
 import SwiftUI
 import UniformTypeIdentifiers
 
@@ -8,44 +9,103 @@ extension UTType {
 
 struct ReplayFile: FileDocument {
     static var readableContentTypes: [UTType] { [.rankshiftReplay] }
+    static let pasteLimit = 8192
+    private static let fileLimit = 4096
+    private static let padding = CharacterSet(charactersIn: " \t\r\n")
     let code: String
 
     // Native filtering limits the transport to a single game fragment. The
     // game checks the exact rule set, move sequence and terminal conditions.
-    static func extract(_ input: String) -> String? {
-        guard input.utf8.count <= 8192, let start = input.firstIndex(of: "#") else { return nil }
-        let code = String(input[start...]).trimmingCharacters(in: .whitespacesAndNewlines)
+    private static func validatedCode(_ code: String) -> String? {
         let pattern = #"^#(?:[12][opn]|3[opn][78]|4[opn](?:[678]s|8r(?:[0-8][0-9]{2}|9[0-5][0-9])))\.[A-Za-z0-9_-]*$"#
-        guard code.utf8.count <= 3081, code.range(of: pattern, options: .regularExpression) != nil
+        // Longest header + two letters per ply + at most 16 promotions.
+        guard code.utf8.count <= 9 + 2 * 1024 + 16,
+              code.range(of: pattern, options: .regularExpression) == code.startIndex..<code.endIndex
         else { return nil }
         return code
     }
 
+    static func extract(_ input: String) -> String? {
+        guard input.utf8.count <= pasteLimit else { return nil }
+        let text = input.trimmingCharacters(in: padding)
+        guard let start = text.firstIndex(of: "#") else { return nil }
+        if start != text.startIndex {
+            // Parse pasted web links locally. Never follow them or retain the prefix.
+            let prefix = String(text[..<start])
+            guard prefix.rangeOfCharacter(from: .controlCharacters) == nil,
+                  prefix.rangeOfCharacter(from: .whitespacesAndNewlines) == nil,
+                  !prefix.contains("\\"),
+                  let parts = URLComponents(string: prefix),
+                  let scheme = parts.scheme?.lowercased(), ["http", "https"].contains(scheme),
+                  parts.host?.isEmpty == false, parts.user == nil, parts.password == nil,
+                  (0...65535).contains(parts.port ?? 0) else { return nil }
+        }
+        return validatedCode(String(text[start...]))
+    }
+
+    // Files contain only a code, optionally with a UTF-8 BOM and whitespace.
+    private static func fileCode(_ bytes: Data) -> String? {
+        guard bytes.count <= fileLimit, var text = String(data: bytes, encoding: .utf8) else { return nil }
+        if text.first == "\u{FEFF}" { text.removeFirst() }
+        return validatedCode(text.trimmingCharacters(in: padding))
+    }
+
     static func readCode(from url: URL) -> String? {
-        guard url.isFileURL, (url.host ?? "").isEmpty,
+        guard url.isFileURL, (url.host ?? "").isEmpty, url.user == nil, url.password == nil,
+              url.port == nil, url.query == nil, url.fragment == nil, !url.hasDirectoryPath,
+              url.path.hasPrefix("/"), !url.path.contains("\0"),
               url.pathExtension.lowercased() == "rankshift" else { return nil }
         let granted = url.startAccessingSecurityScopedResource()
         defer { if granted { url.stopAccessingSecurityScopedResource() } }
-        guard let metadata = try? url.resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey]),
-              metadata.isRegularFile == true, metadata.isSymbolicLink != true,
-              let file = try? FileHandle(forReadingFrom: url) else { return nil }
+        // Check the opened file itself. Avoid following a replacement symlink
+        // or blocking on a pipe between a metadata check and the first read.
+        let descriptor = url.withUnsafeFileSystemRepresentation { path -> Int32 in
+            guard let path else { return -1 }
+            return Darwin.open(path, O_RDONLY | O_NOFOLLOW | O_NONBLOCK | O_CLOEXEC)
+        }
+        guard descriptor >= 0 else { return nil }
+        let file = FileHandle(fileDescriptor: descriptor, closeOnDealloc: true)
         defer { try? file.close() }
+        var metadata = stat()
+        guard fstat(descriptor, &metadata) == 0,
+              metadata.st_mode & mode_t(Darwin.S_IFMT) == mode_t(Darwin.S_IFREG),
+              metadata.st_size <= off_t(fileLimit) else { return nil }
         var bytes = Data()
         do {
-            while let part = try file.read(upToCount: 4097 - bytes.count), !part.isEmpty {
+            while let part = try file.read(upToCount: fileLimit + 1 - bytes.count), !part.isEmpty {
                 bytes.append(part)
-                guard bytes.count <= 4096 else { return nil }
+                guard bytes.count <= fileLimit else { return nil }
             }
         } catch { return nil }
-        guard let text = String(data: bytes, encoding: .utf8) else { return nil }
-        return extract(text)
+        return fileCode(bytes)
     }
+
+    #if RANKSHIFT_SIMULATOR_CHECK && targetEnvironment(simulator)
+    static func checkImports() -> Bool {
+        let hash = "#1o.Ny"
+        let link = "https://example.test/game/" + hash
+        let bytes = Data((hash + "\r\n").utf8)
+        let full = bytes + Data(repeating: 32, count: fileLimit - bytes.count)
+        guard extract(link) == hash, extract("prefix " + hash) == nil,
+              extract("file:///game" + hash) == nil, extract(hash + "\u{202E}") == nil,
+              replayTitle("A\u{202E}\nB") == "AB", replayTitle("♟️") == "♟️",
+              fileCode(Data(link.utf8)) == nil, fileCode(bytes + bytes) == nil,
+              fileCode(Data([0xff]) + bytes) == nil, fileCode(full + Data([32])) == nil else { return false }
+        let file = FileManager.default.temporaryDirectory
+            .appendingPathComponent(UUID().uuidString).appendingPathExtension("rankshift")
+        do {
+            try full.write(to: file, options: .withoutOverwriting)
+            defer { try? FileManager.default.removeItem(at: file) }
+            return readCode(from: file) == hash
+        } catch { return false }
+    }
+    #endif
 
     init(code: String) { self.code = code }
 
     init(configuration: ReadConfiguration) throws {
-        guard let bytes = configuration.file.regularFileContents, bytes.count <= 4096,
-              let text = String(data: bytes, encoding: .utf8), let value = Self.extract(text)
+        guard configuration.file.isRegularFile,
+              let bytes = configuration.file.regularFileContents, let value = Self.fileCode(bytes)
         else { throw CocoaError(.fileReadCorruptFile) }
         code = value
     }
@@ -55,12 +115,28 @@ struct ReplayFile: FileDocument {
     }
 }
 
+// A single visible character can contain an arbitrary number of combining
+// marks. Bound scalar work before counting characters. Keep language and emoji joiners.
+private func replayTitle(_ raw: String) -> String {
+    let controls = CharacterSet.controlCharacters.union(.newlines)
+        .subtracting(CharacterSet(charactersIn: "\u{200C}\u{200D}"))
+    var value = ""
+    for scalar in raw.unicodeScalars.prefix(256) where !controls.contains(scalar) {
+        value.unicodeScalars.append(scalar)
+    }
+    return String(value.prefix(60))
+}
+
 struct ReplayLibrary: View {
     private struct Entry: Codable, Identifiable {
         let name: String
         let date: Date
         let code: String
         var id: String { code }
+        var displayName: String {
+            let text = replayTitle(name).trimmingCharacters(in: .whitespacesAndNewlines)
+            return text.isEmpty ? "Game" : text
+        }
     }
 
     @ObservedObject var game: GameModel
@@ -74,6 +150,7 @@ struct ReplayLibrary: View {
     @Environment(\.dismiss) private var dismiss
     @State private var title = ""
     @State private var input = ""
+    @State private var inputTooLong = false
     @State private var exportFile: ReplayFile?
     @State private var showExport = false
     @State private var showImport = false
@@ -122,7 +199,7 @@ struct ReplayLibrary: View {
 
     private func save(_ code: String) {
         guard entries.count < 100, !entries.contains(where: { $0.code == code }) else { return }
-        let name = String(title.trimmingCharacters(in: .whitespacesAndNewlines).prefix(60))
+        let name = replayTitle(title).trimmingCharacters(in: .whitespacesAndNewlines)
         let record = Entry(name: name.isEmpty ? "Game " + Date().formatted() : name,
                            date: Date(), code: code)
         write([record] + entries)
@@ -159,8 +236,8 @@ struct ReplayLibrary: View {
                         } else if !writable {
                             Text("Use Save to Files to keep this replay.")
                         } else if entries.count < 100 {
-                            TextField("Give this replay a name", text: $title)
-                                .onChange(of: title) { title = String($0.prefix(60)) }
+                            TextField("Give this replay a name", text: Binding(
+                                get: { title }, set: { title = replayTitle($0) }))
                             Button { save(code) } label: {
                                 Label("Save to library", systemImage: "bookmark")
                             }
@@ -172,11 +249,17 @@ struct ReplayLibrary: View {
                     }
                 }
                 Section("Open a replay") {
-                    TextField("Paste a code or link", text: $input, axis: .vertical)
+                    TextField("Paste a code or link", text: Binding(get: { input }, set: {
+                        inputTooLong = $0.utf8.count > ReplayFile.pasteLimit
+                        input = inputTooLong ? "" : $0
+                    }), axis: .vertical)
                         .lineLimit(1...3)
                         .autocorrectionDisabled()
                         .textInputAutocapitalization(.never)
-                    if !input.isEmpty {
+                    if inputTooLong {
+                        Text("This link is too long. Paste just the replay code starting with #.")
+                            .font(.footnote).foregroundStyle(.secondary)
+                    } else if !input.isEmpty {
                         if let code = ReplayFile.extract(input) {
                             Button("Review moves") { game.openReplay(code) }
                         } else {
@@ -200,7 +283,7 @@ struct ReplayLibrary: View {
                         HStack {
                             Button { game.openReplay(entry.code) } label: {
                                 VStack(alignment: .leading, spacing: 4) {
-                                    Text(verbatim: entry.name).font(.headline).lineLimit(2)
+                                    Text(verbatim: entry.displayName).font(.headline).lineLimit(2)
                                     Text(entry.date, style: .date).font(.caption).foregroundStyle(.secondary)
                                 }
                                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -213,7 +296,7 @@ struct ReplayLibrary: View {
                             } label: {
                                 Image(systemName: "ellipsis.circle").frame(width: 44, height: 44)
                             }
-                            .accessibilityLabel("Options for " + entry.name)
+                            .accessibilityLabel("Options for " + entry.displayName)
                         }
                         .swipeActions(allowsFullSwipe: false) {
                             if writable { removeButton(entry) }
@@ -237,7 +320,7 @@ struct ReplayLibrary: View {
                 }
                 Button("Cancel", role: .cancel) { removeEntry = nil }
             } message: { entry in
-                Text(verbatim: entry.name)
+                Text(verbatim: entry.displayName)
             }
             .navigationTitle(current == nil ? "Replay library" : "Share replay")
             .navigationBarTitleDisplayMode(.inline)

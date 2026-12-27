@@ -1,4 +1,6 @@
 import './style.css'
+import policyText from '../PRIVACY.md?raw'
+import { privacyContent } from './privacy.ts'
 import { premoveOptions, resolvePremove } from './premove.ts'
 import { setupAnnotations } from './annotations.ts'
 import { Online, lastRoom, temporarySeat } from './online.ts'
@@ -42,7 +44,7 @@ import {
   findMove,
   type Session,
 } from './session.ts'
-import { encodeReplay, decodeReplay, maxPlies } from './replay.ts'
+import { encodeReplay, decodeReplay, maxPlies, replayFragment } from './replay.ts'
 import { puzzles } from './puzzles.ts'
 import Thinker from './bot.worker.ts?worker&inline'
 import { chooseMove, type Level } from './bot.ts'
@@ -1061,6 +1063,30 @@ dialog.addEventListener('click', (e) => {
   if (e.target === dialog) close()
 })
 
+const privacyButton = '<button class="privacy-link" data-act="privacy" aria-haspopup="dialog">Privacy policy</button>'
+const onlinePrivacy = `<p class="privacy-note">Games are saved online. ${privacyButton}</p>`
+
+// Use a separate dialog so reading the policy never submits or resets a form,
+// closes an invite preview, or navigates away from an offline game.
+function showPrivacy() {
+  if (document.querySelector('#privacy')) return
+  const policy = document.createElement('dialog')
+  policy.id = 'privacy'
+  policy.setAttribute('aria-labelledby', 'privacy-title')
+  policy.innerHTML = `<div class="privacy-bar">
+    <h1 id="privacy-title">Privacy policy</h1>
+    <button type="button" class="icon-btn" aria-label="Close privacy policy">${icon('X', 19)}</button>
+    </div>
+    <div class="policy" tabindex="0" role="region" aria-label="Rankshift Chess privacy policy">${privacyContent(policyText)}</div>`
+  policy.querySelector('button')!.addEventListener('click', () => policy.close())
+  policy.addEventListener('click', (event) => {
+    if (event.target === policy) policy.close()
+  })
+  policy.addEventListener('close', () => policy.remove(), { once: true })
+  document.body.append(policy)
+  policy.showModal()
+}
+
 function choose(group: string, opts: Record<string, string>, value: string) {
   return `<div class="choice" role="group" aria-label="${group}">${Object.entries(opts)
     .map(
@@ -1121,6 +1147,7 @@ function newDialog() {
         ? `
     <h3>Play as</h3>${choose('color', { w: '<i class="disc white-disc"></i>White', random: icon('Dices', 17) + 'Random', b: '<i class="disc black-disc"></i>Black' }, pickedColor)}
     </div>
+    ${onlinePrivacy}
     ${primary('createInvite', 'Create game link', 'Link2')}`
         : `
     <h3>Opponent</h3>
@@ -1182,7 +1209,9 @@ function options() {
       <button data-pref="${key}" role="switch" aria-checked="${prefs[key]}">${label}<i></i></button>`,
       )
       .join('')}</div>
-    <p class="desc">Jump destinations always show a lightning bolt. Preferences and local games stay on this device.${multiplayer ? ' Online games are saved on the server for 7 days after the last move or action.' : ''}</p><button class="import" data-act="import">Open a replay</button>
+    <p class="desc">Jump destinations always show a lightning bolt. Preferences and local games stay on this device.</p>
+    <div class="privacy-settings">${privacyButton}</div>
+    <button class="import" data-act="import">Open a replay</button>
     ${pagesEdition ? appControls() : ''}`,
   )
 }
@@ -1480,6 +1509,7 @@ function showGuest(r: LiveView) {
     ${roomDetails(r, side)}
     <p class="desc">${r.variant === 'once' ? (r.setup === 'old' ? 'A rook, bishop or queen may jump like a knight to an empty square once per side.' : 'Each player may move or capture like a knight once with a rook, bishop or queen.') : r.variant === 'pawn' ? 'After losing a pawn, you can jump on your next turn only.' : 'No special power. Pieces move and capture normally.'}</p>
     <p class="desc">${clockDescription(r.clock, true)}</p>
+    ${onlinePrivacy}
     ${primary('join', 'Join game', 'Swords')}`,
   )
 }
@@ -1899,6 +1929,9 @@ function run(action: string) {
           )
         })
       break
+    case 'privacy':
+      showPrivacy()
+      break
     case 'settings':
       options()
       break
@@ -1943,8 +1976,8 @@ function run(action: string) {
       importDialog()
       break
     case 'loadReplay': {
-      const value = (el('#openReplay') as HTMLInputElement).value.trim()
-      openReplay(value.slice(Math.max(0, value.indexOf('#'))), true)
+      const value = (el('#openReplay') as HTMLInputElement).value
+      openReplay(replayFragment(value) ?? '', true)
       break
     }
     case 'continue':
@@ -2026,7 +2059,7 @@ document.addEventListener('keydown', (e) => {
     run('loadReplay')
     return
   }
-  if (dialog.open || e.ctrlKey || e.metaKey || e.altKey) return
+  if (dialog.open || document.querySelector('#privacy[open]') || e.ctrlKey || e.metaKey || e.altKey) return
   if (e.key === 'Escape') {
     clearMarks()
     if (queued) return cancelQueue()

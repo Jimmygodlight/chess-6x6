@@ -3,8 +3,8 @@ import { readFileSync, mkdtempSync, writeFileSync, symlinkSync, cpSync, rmSync }
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import test from 'node:test'
-import { checkAssets, integrity, protectEntry } from '../tools/assets.mjs'
-import { checkSources, checkLock, checkCloud } from '../tools/policy.mjs'
+import { checkAssets, checkPublicOutput, integrity, protectEntry } from '../tools/assets.mjs'
+import { checkClientSource, checkSources, checkLock, checkCloud } from '../tools/policy.mjs'
 import { securityHeaders } from '../server/headers.ts'
 
 test('approved build inputs and policies pass', () => checkSources())
@@ -52,7 +52,19 @@ test('only reviewed public assets can be packaged, including files under subdire
   t.after(() => rmSync(root, { recursive: true, force: true }))
   cpSync('pages', root, { recursive: true })
   assert.equal(checkAssets(root, true).length, 6)
-  for (const name of ['.env', 'ignored.js', 'icons/source.js.map', 'icons/sample.txt', 'secret.md']) {
+  writeFileSync(join(root, 'privacy.html'), 'synthetic')
+  assert.ok(checkAssets(root).includes('privacy.html'))
+  assert.throws(() => checkAssets(root, true))
+  for (const name of [
+    '.env',
+    'ignored.js',
+    'icons/source.js.map',
+    'icons/sample.txt',
+    'secret.md',
+    'PRIVACY.md',
+    'other.html',
+    'icons/privacy.html',
+  ]) {
     const path = join(root, name)
     writeFileSync(path, 'synthetic')
     assert.throws(() => checkAssets(root))
@@ -64,4 +76,23 @@ test('only reviewed public assets can be packaged, including files under subdire
 test('subresource digests change with content and missing entrypoints abort the build', () => {
   assert.notEqual(integrity('original'), integrity('changed'))
   assert.throws(() => protectEntry('<head></head>', '.'))
+})
+
+test('client code and packaged assets reject accidental env exposure or new trackers', () => {
+  checkClientSource("const web = import.meta.env.MODE === 'multiplayer'")
+  for (const src of [
+    'import.meta.env.VITE_RELEASE_CHECK',
+    'const all = import.meta.env',
+    'import.meta["env"]',
+    'process.env',
+    'navigator.sendBeacon(url, data)',
+    'document.cookie = value',
+    'window.cookieStore.get(name)',
+  ]) assert.throws(() => checkClientSource(src))
+  checkPublicOutput('public code')
+  for (const content of ['VITE_TEST_MARKER_SHOULD_NEVER_SHIP', 'sourceMappingURL=private.map']) {
+    assert.throws(() => checkPublicOutput(content))
+    assert.throws(() => checkPublicOutput(Buffer.from(content)))
+    assert.throws(() => protectEntry(content, '.'), /environment marker/)
+  }
 })

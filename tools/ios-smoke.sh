@@ -39,7 +39,7 @@ result="$data/Library/Caches/rankshift-smoke.txt"
 for ((second=0; second<60; second++)); do
   if [[ -f "$result" ]]; then
     grep -qx 'passed' "$result" || { echo "Bundled game check failed" >&2; exit 1; }
-    echo "Native app loaded the offline board, moved a pawn, undid it and imported a Chess960 replay."
+    echo "Native app loaded the offline board, opened the privacy policy, moved a pawn, undid it and imported a Chess960 replay."
     exit 0
   fi
   sleep 1

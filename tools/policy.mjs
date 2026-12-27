@@ -1,5 +1,6 @@
 // Dependency-free preinstall gate. Errors intentionally omit untrusted values.
-import { readFileSync, readdirSync } from 'node:fs'
+import { existsSync, readFileSync, readdirSync } from 'node:fs'
+import { checkIndex } from './private-files.mjs'
 import { securityHeaders } from '../server/headers.ts'
 
 function ensure(ok, message) {
@@ -53,9 +54,25 @@ export function checkCloud(config) {
   )
 }
 
+// A preinstall guard for accidental additions. The CSP, disabled Vite env
+// loading, release canary and decoded artifact scan are independent controls.
+export function checkClientSource(src) {
+  const code = src.replace(/\bimport\.meta\.env\.MODE\b/g, '')
+  ensure(
+    !/\b(?:eval|Function)\s*\(|\bprocess\s*(?:\.|\[)|\bimport\.meta\b|<script\b|\sstyle="/.test(code),
+    'Review browser code under the CSP',
+  )
+  ensure(
+    !/\b(?:sendBeacon|cookieStore)\b|\bdocument\s*\.\s*cookie\b/.test(code),
+    'Review changes to browser data collection',
+  )
+}
+
 export function checkSources() {
   const file = (name) => readFileSync(new URL('../' + name, import.meta.url), 'utf8')
   const json = (name) => JSON.parse(file(name))
+  // Source ZIPs lack Git metadata. CI and development check the real index.
+  if (existsSync('.git')) checkIndex()
   checkLock(json('package.json'), json('package-lock.json'))
   const config = file('.npmrc').trim().split(/\r?\n/).sort()
   ensure(
@@ -75,15 +92,11 @@ export function checkSources() {
   for (const [key, value] of Object.entries(securityHeaders)) {
     ensure(pagesHeaders.includes('  ' + key + ': ' + value), 'Pages policy differs from Worker')
   }
-  for (const name of readdirSync(new URL('../src/', import.meta.url)).filter((n) => n.endsWith('.ts'))) {
-    const src = file('src/' + name)
-    ensure(
-      !/\b(?:eval|Function)\s*\(|\bprocess\.env\b|import\.meta\.env\.(?!MODE\b)|<script\b|\sstyle="/.test(
-        src,
-      ),
-      'Review browser code under the CSP',
-    )
+  for (const name of readdirSync(new URL('../src/', import.meta.url), { recursive: true })) {
+    if (/\.[cm]?[jt]sx?$/.test(name)) checkClientSource(file('src/' + name))
   }
+  checkClientSource(file('tools/service-worker.js'))
+  checkClientSource(file('ios/Rankshift/NativeBridge.js'))
   ensure(
     !/\son[a-z]+=|\sstyle=|<script\b[^>]*\bsrc=["']https?:/i.test(file('index.html')),
     'Unexpected document source',

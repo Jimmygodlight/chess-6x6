@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.3.5 · Privacy and security
+
+- Publish a shared privacy policy in Settings, before creating or joining a game and at `/privacy.html` on deployed web builds. Include it offline and in iOS build 6.
+- Explain browser storage, room access, sharing, cleanup and provider retention. Restrict room request referrers to the origin.
+- Verify reading the policy leaves a pending invitation, time control and saved settings intact. No room migration or change to existing games.
+- Reject public room IDs used as seat keys and inconsistent stored status fields. Check cross-room access, forged state, repeated actions, safe database binding and restricted routes.
+- Limit replay inputs, validate opened native files and filter replay names. Protect public builds against accidental environment exposure and add a tested local Git hook for sensitive filenames. See the [security review](SECURITY-0.3.5.md).
+
 ## 0.3.4 · Host time controls
 
 - Keep untimed play as the default. Add 1 minute, 3 minutes, 5 + 3 and 15 + 10, plus custom time and increment. Keep the invite button in view on short screens.

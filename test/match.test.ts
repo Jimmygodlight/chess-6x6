@@ -491,3 +491,29 @@ test('the last replay slot is a draw unless the move has already ended the game'
     assert.doesNotThrow(() => view(ended, host, 300))
   }
 })
+
+test('storage rejects malformed seats, offers and result fields before sending a view', () => {
+  const playing = game()
+  const offered = submit(playing, host, { type: 'draw' })
+  const draw = submit(offered, guest, { type: 'draw' })
+  const rematch = submit(draw, host, { type: 'rematch' })
+  const timed = game({ clock: '1+0' })
+  const flagged = tick(timed, timed.asOf + 60_000)
+  const mate = line(game({ size: 8, variant: 'plain' }), 'f2f3 e7e5 g2g4 d8h4')
+  for (const match of [playing, offered, draw, rematch, timed, flagged, mate]) {
+    assert.deepEqual(restoreMatch(JSON.parse(JSON.stringify(match))), match)
+  }
+  for (const broken of [
+    { ...playing, players: { ...playing.players, admin: true } },
+    { ...playing, drawOffer: { side: 'w' } },
+    { ...playing, rematch: 'b' },
+    { ...playing, result: { winner: 'w', reason: 'resign' } },
+    { ...draw, result: null },
+    { ...draw, drawOffer: 'w' },
+    { ...draw, result: { winner: 'w', reason: 'agreement' } },
+    { ...draw, result: { winner: null, reason: 'unexpected' } },
+    { ...draw, result: { ...draw.result, extra: true } },
+    { ...flagged, remaining: timed.remaining },
+    { ...mate, result: { winner: 'w', reason: 'mate' } },
+  ]) assert.throws(() => restoreMatch(broken as Match), /Inconsistent stored game/)
+})

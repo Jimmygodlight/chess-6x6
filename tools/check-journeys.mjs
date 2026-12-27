@@ -117,6 +117,26 @@ async function common({ page: p, click, act, square }) {
     'Restore focus across modal transitions',
   )
   await step(
+    'Privacy',
+    'Privacy policy|Close policy|Return to settings',
+    'Reading the policy leaves the board and preferences untouched.',
+    async () => {
+      const before = await saved('view')
+      await act('settings')
+      await act('privacy')
+      const text = await q('#privacy .policy').innerText()
+      expect.match(text, /Room access expires seven days/)
+      expect.match(text, /Privacy questions and requests/)
+      await p.keyboard.press('Escape')
+      await q('#privacy').waitFor({ state: 'detached' })
+      expect.equal(await q('[data-act=privacy]:focus').count(), 1)
+      await act('close')
+      expect.deepEqual(await saved('view'), before)
+      expect.equal(await q('.move').count(), 0)
+      return 'Escape closed the policy, restored focus in Settings and kept the current board.'
+    },
+  )
+  await step(
     'Audio',
     'Header sound button',
     'Toggle real sound playback, reflect pressed state and remember mute.',
@@ -262,6 +282,11 @@ async function common({ page: p, click, act, square }) {
       expect.equal((await input.inputValue()).length, 4096)
       await act('loadReplay')
       expect.match(await q('dialog [role=alert]').innerText(), /invalid/i)
+      await input.fill('<b>invalid replay</b>#4o6s.')
+      await act('loadReplay')
+      expect.match(await q('dialog [role=alert]').innerText(), /invalid/i)
+      expect.equal(await q('dialog [role=alert] b').count(), 0)
+      expect.equal((await saved('game')).hash, hash)
       await input.fill(link)
       await input.press('Enter')
       await q('[data-act=continue]').waitFor()

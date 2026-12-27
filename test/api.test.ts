@@ -86,6 +86,107 @@ test('the endpoint accepts only bounded, same-origin JSON requests', async (t) =
   assert.equal((await handleRoom(privateBrowser, db)).status, 200)
 })
 
+test('room creation fails safely if both random ID candidates match the seat token', async (t) => {
+  const { db, sql } = setup(t)
+  let samples = 0
+  t.mock.method(crypto, 'getRandomValues', (bytes: Uint8Array) =>
+    bytes.fill(++samples <= 2 ? 0x11 : 0x44),
+  )
+  const response = await handleRoom(request(create), db)
+  assert.equal(response.status, 503)
+  assert.equal(samples, 2)
+  assert.equal(sql.prepare('SELECT count(*) AS n FROM matches').get()?.n, 0)
+})
+
+test('client roles, game state and query fields are rejected before storage', async (t) => {
+  const { db } = setup(t)
+  const prepared = t.mock.method(db, 'prepare')
+  const { id } = await send(db, create)
+  const before = prepared.mock.callCount()
+  const join = { type: 'join', id, token: guest }
+  const turn = { type: 'act', id, rev: 2, token: host, action: move }
+  for (const body of [
+    { ...create, options: { ...options, role: 'host' } },
+    { ...join, token: id },
+    { ...join, side: 'w' },
+    { ...join, role: 'host' },
+    { ...join, players: { w: guest, b: null } },
+    { ...join, type: 'read', host: 'b' },
+    { ...join, type: 'read', query: 'client-supplied' },
+    { ...join, id: 'client-supplied' },
+    { ...turn, sql: 'client-supplied' },
+    { ...turn, state: { rev: 3 } },
+    { ...turn, position: { turn: 'b' } },
+    { ...turn, action: { ...move, side: 'w' } },
+    { ...turn, action: { ...move, move: { ...move.move, result: 'mate' } } },
+  ]) {
+    assert.equal((await handleRoom(request(body), db)).status, 400)
+  }
+  const withQuery = new Request(url + '?query=client-supplied', request(join))
+  assert.equal((await handleRoom(withQuery, db)).status, 400)
+  assert.equal(prepared.mock.callCount(), before)
+
+  // The successful path binds request values separately from statement text.
+  assert.equal((await send(db, join)).side, 'b')
+  assert.equal((await send(db, turn)).turn, 'b')
+  for (const { arguments: [query] } of prepared.mock.calls) {
+    assert.ok(query.includes('?'))
+    for (const value of [id, host, guest, options.variant]) assert.ok(!query.includes(value))
+  }
+})
+
+test('changing an invitation ID between full rooms never transfers either seat', async (t) => {
+  const { db, sql } = setup(t)
+  t.mock.method(Date, 'now', () => 1_000)
+  async function play(white: string, black: string, action: typeof move) {
+    const { id } = await send(db, { ...create, token: white })
+    const { rev } = await send(db, { type: 'join', id, token: black })
+    const view = await send(db, { type: 'act', id, token: white, rev, action })
+    return { white, black, view }
+  }
+  const first = await play(host, guest, move)
+  const second = await play(third, '4'.repeat(32), {
+    type: 'move', move: { from: 52, to: 36, jump: false },
+  })
+  assert.notEqual(first.view.hash, second.view.hash)
+  const changes = () => sql.prepare('SELECT total_changes() AS n').get()?.n
+  const before = changes()
+  for (const [source, target] of [[first, second], [second, first]]) {
+    const { id, rev } = target.view
+    for (const token of [source.white, source.black]) {
+      const read = await send(db, { type: 'read', id, token })
+      assert.equal(read.side, null)
+      assert.equal(read.hash, '')
+      assert.equal(read.rev, 0)
+      assert.equal((await handleRoom(request({ type: 'join', id, token }), db)).status, 409)
+      const resign = { type: 'act', id, rev, token, action: { type: 'resign' } }
+      assert.equal((await handleRoom(request(resign), db)).status, 403)
+    }
+    assert.deepEqual(await send(db, { type: 'read', id, token: target.white }), target.view)
+  }
+  assert.equal(changes(), before)
+})
+
+test('a completed draw exchange cannot be applied again at its old revision', async (t) => {
+  const { db, sql } = setup(t)
+  const { id } = await send(db, create)
+  const { rev } = await send(db, { type: 'join', id, token: guest })
+  const draw = { type: 'act', id, rev, token: host, action: { type: 'draw' } }
+  const offer = await send(db, draw)
+  const decline = { ...draw, token: guest, rev: offer.rev, action: { type: 'decline' } }
+  const declined = await send(db, decline)
+  assert.equal(declined.rev, rev + 2)
+  const changes = () => sql.prepare('SELECT total_changes() AS n').get()?.n
+  const before = changes()
+  // Another offer would now be legal, but the accepted request was already spent.
+  for (const body of [draw, decline])
+    assert.equal((await handleRoom(request(body), db)).status, 409)
+  const current = await send(db, { type: 'read', id, token: host })
+  assert.equal(current.rev, declined.rev)
+  assert.equal(current.drawOffer, null)
+  assert.equal(changes(), before)
+})
+
 test('seats are private, room-scoped and enforced on the authoritative move history', async (t) => {
   const { sql, db } = setup(t)
   const room = await send(db, create)

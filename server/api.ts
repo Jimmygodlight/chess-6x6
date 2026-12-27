@@ -34,8 +34,17 @@ function hex(bytes: Uint8Array) {
   return Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('')
 }
 
-export function newRoomId() {
-  return hex(crypto.getRandomValues(new Uint8Array(16)))
+// An invitation is shared publicly and must never double as a seat credential.
+function isSeatToken(value: unknown, id: string): value is string {
+  return isKey(value) && value !== id
+}
+
+export function newRoomId(token: string) {
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const id = hex(crypto.getRandomValues(new Uint8Array(16)))
+    if (id !== token) return id
+  }
+  throw new Error('Could not generate an independent room ID')
 }
 
 export async function seatKey(id: string, token: string) {
@@ -113,15 +122,15 @@ async function parse(request: Request): Promise<RoomRequest> {
   if (
     fields(body, 'type', 'token', 'id') &&
     (body.type === 'read' || body.type === 'join') &&
-    isKey(body.token) &&
-    isKey(body.id)
+    isKey(body.id) &&
+    isSeatToken(body.token, body.id)
   )
     return { type: body.type, token: body.token, id: body.id }
   if (
     fields(body, 'type', 'token', 'id', 'rev', 'action') &&
     body.type === 'act' &&
-    isKey(body.token) &&
     isKey(body.id) &&
+    isSeatToken(body.token, body.id) &&
     typeof body.rev === 'number' &&
     Number.isSafeInteger(body.rev) &&
     body.rev >= 1 &&
@@ -145,7 +154,7 @@ async function commit(db: Database, before: Match, after: Match, now: number) {
 }
 
 async function handle(body: RoomRequest, db: Database): Promise<LiveView> {
-  const id = body.type === 'create' ? newRoomId() : body.id
+  const id = body.type === 'create' ? newRoomId(body.token) : body.id
   const token = await seatKey(id, body.token)
   if (body.type === 'create') {
     const now = Date.now()

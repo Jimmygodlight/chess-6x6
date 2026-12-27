@@ -64,7 +64,7 @@ async function create(store: BlobStore, secret: string, options: GameOptions) {
   // Bounded random placement avoids listing the store. Near capacity a
   // request can fail early. Expired objects are reclaimed only via CAS.
   for (let attempt = 0; attempt < 8; attempt++) {
-    const id = newRoomId()
+    const id = newRoomId(secret)
     const path = slot(id)
     const prior = await read(store, path)
     if (prior) {

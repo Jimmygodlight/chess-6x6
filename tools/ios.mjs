@@ -52,14 +52,16 @@ for (const setting of [
   'PRODUCT_BUNDLE_IDENTIFIER = com.jimmygodlight.rankshiftchess;',
   'MARKETING_VERSION = ' + packageInfo.version + ';',
   'INFOPLIST_FILE = Rankshift/Info.plist;',
-  'CURRENT_PROJECT_VERSION = 5;',
+  'CURRENT_PROJECT_VERSION = 6;',
 ])
   requireMatch(structure.split(setting).length === 3, 'Check iOS target settings')
 requireMatch(
   info.includes('<string>Rankshift Chess</string>') &&
     info.includes('com.jimmygodlight.rankshiftchess.replay') &&
     manifest.includes('CA92.1') &&
-    manifest.includes('NSPrivacyTracking</key><false/>'),
+    manifest.includes('NSPrivacyTracking</key><false/>') &&
+    manifest.includes('NSPrivacyTrackingDomains</key><array/>') &&
+    manifest.includes('NSPrivacyCollectedDataTypes</key><array/>'),
   'Check app metadata',
 )
 
@@ -198,6 +200,10 @@ if (args.includes('--browser')) {
     ]) {
       await page.setViewportSize({ width, height })
       await page.locator('[data-act=settings]').click()
+      await page.locator('[data-act=privacy]').click()
+      assert.match(await page.innerText('#privacy .policy'), /iPhone and iPad app/)
+      await page.locator('#privacy button').click()
+      await page.locator('#privacy').waitFor({ state: 'detached' })
       const open = page.getByRole('button', { name: 'Replay library & haptics' })
       await open.waitFor()
       assert.equal(await open.count(), 1)

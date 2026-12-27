@@ -75,6 +75,11 @@ try {
     await check('8x8', full)
     await act('settings')
     await check('settings', full)
+    await act('privacy')
+    await check('privacy dialog', full)
+    assert.ok(await p.locator('#privacy .policy').evaluate(el => el.scrollWidth <= el.clientWidth))
+    await click('#privacy button')
+    await p.locator('#privacy').waitFor({ state: 'detached' })
     if (full)
       for (const theme of ['sage', 'clay']) {
         await opt(theme)
@@ -113,6 +118,9 @@ try {
     await check('waiting', full)
     await act('close')
     await check('timed board', full)
+    await p.goto(origin + '/privacy.html')
+    await p.evaluate(axe.source)
+    await check('privacy page', full)
     await ctx.close()
   }
 } finally {

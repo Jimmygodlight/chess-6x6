@@ -68,10 +68,10 @@ def verify(path):
 # Complement Gitleaks' bundled provider rules with project-specific file and
 # literal checks. Never rely on a repository-controlled allowlist.
 RISKY_NAME = re.compile(
-    rb"(?i)(?:^|[/\\])(?:\.env(?:\.[^/\\]+)?|\.dev\.vars(?:\.[^/\\]+)?|"
+    rb"(?i)(?:^|[/\\])(?:\.env(?:rc|\.[^/\\]+)?|\.dev\.vars(?:\.[^/\\]+)?|"
     rb"\.git-credentials|\.netrc|\.pypirc|id_(?:rsa|ed25519|ecdsa|dsa)|"
     rb"credentials(?:\.json)?|service[-_]account\.json|[^/\\]*firebase-adminsdk[^/\\]*\.json|"
-    rb"[^/\\]+\.(?:key|p12|pfx|jks|kdbx|ppk|tfstate(?:\.backup)?))$"
+    rb"[^/\\]+\.(?:key|pem|p12|pfx|jks|kdbx|ppk|sqlite3?(?:-\w+)?|db(?:-\w+)?|sql\.gz|tfstate(?:\.backup)?))$"
 )
 LABEL = (
     rb"\b(?:[a-z0-9_]*?(?:password|passwd|secret|api[_-]?key|access[_-]?key(?:[_-]?id)?|"

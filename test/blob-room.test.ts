@@ -71,6 +71,28 @@ async function success(store: BlobStore, body: unknown): Promise<LiveView> {
   return (await response.json()) as LiveView
 }
 
+test('an invitation ID cannot be issued or used as a seat token', async (t) => {
+  const store = new MemoryStore()
+  let samples = 0
+  t.mock.method(crypto, 'getRandomValues', (bytes: Uint8Array) =>
+    bytes.fill(++samples === 1 ? 0xaa : 0xdd),
+  )
+  const { id, rev } = await success(store, create)
+  assert.equal(samples, 2)
+  assert.ok(id !== host)
+  const { reads, writes } = store
+  for (const body of [
+    { type: 'read', id, token: id },
+    { type: 'join', id, token: id },
+    { type: 'act', id, token: id, rev, action: { type: 'cancel' } },
+  ]) {
+    assert.equal((await post(store, body)).status, 400)
+  }
+  assert.equal(store.reads, reads)
+  assert.equal(store.writes, writes)
+  assert.equal((await success(store, { type: 'join', id, token: guest })).side, 'b')
+})
+
 test('private snapshots keep scoped digests, polls read once and observers see no moves', async () => {
   const store = new MemoryStore()
   const { id } = await success(store, create)
@@ -118,11 +140,12 @@ test('two joins or two legal moves reading the same ETag can commit only one rev
   }))
   const responses = await Promise.all(turns.map((turn) => post(moving, turn)))
   assert.deepEqual(responses.map((r) => r.status).sort(), [200, 409])
+  const accepted = turns[responses[0].ok ? 0 : 1]
+  assert.equal((await post(store, accepted)).status, 409)
   const final = await success(store, { type: 'read', token, id })
   assert.equal(final.side, 'b')
   assert.equal(final.rev, 3)
-  assert.deepEqual(decodeReplay(final.hash)?.moves, [turns[responses[0].ok ? 0 : 1].action.move])
-  assert.equal((await post(store, turns[0])).status, 409)
+  assert.deepEqual(decodeReplay(final.hash)?.moves, [accepted.action.move])
   assert.equal(store.writes, 4) // creation credit, creation, join, turn
 })
 

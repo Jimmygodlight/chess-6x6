@@ -94,6 +94,7 @@ final class GameModel: ObservableObject {
     // Only the isolated simulator build runs this against a fresh data store.
     private func checkOfflineGame(_ board: WKWebView) async {
         guard let cache = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first,
+              ReplayFile.checkImports(),
               let code = ReplayFile.extract("#4o8r518.") else { return }
         let result = try? await board.callAsyncJavaScript(
             """
@@ -101,6 +102,12 @@ final class GameModel: ObservableObject {
             const cells = () => document.querySelectorAll('#board [data-sq]').length
             const moves = () => document.querySelectorAll('.move').length
             if (location.protocol !== 'file:' || cells() !== 36) return false
+            click('[data-act=settings]')
+            click('[data-act=privacy]')
+            if (!document.querySelector('#privacy[open] .policy h2')) return false
+            click('#privacy button')
+            if (!document.querySelector('#dialog[open] [data-act=privacy]')) return false
+            click('#dialog [data-act=close]')
             click('#actions [data-act=new]')
             click('dialog [data-val=local]')
             click('dialog [data-act=start]')

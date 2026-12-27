@@ -59,7 +59,8 @@ async function post(request: RoomRequest, signal: AbortSignal, previous?: LiveVi
     headers: { 'Content-Type': 'application/json' },
     mode: 'same-origin',
     credentials: 'omit',
-    referrerPolicy: 'same-origin',
+    // Even same-origin room requests need no referring path or query string.
+    referrerPolicy: 'strict-origin',
     redirect: 'error',
     cache: 'no-store',
     body: JSON.stringify(request),

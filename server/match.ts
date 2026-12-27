@@ -118,11 +118,41 @@ function chess960(previous?: number): number {
   return previous !== undefined && index >= previous ? index + 1 : index
 }
 
+// Only known, phase-appropriate status values may reach either player.
+// Also validate records restored from backups or older storage adapters.
+function validStatus({ phase, drawOffer, rematch, result, clock, remaining, position }: Match) {
+  const side = (value: unknown) => value === 'w' || value === 'b'
+  if (drawOffer !== null && (phase !== 'playing' || !side(drawOffer))) return false
+  if (rematch !== null && (phase !== 'finished' || !side(rematch))) return false
+  if (phase !== 'finished') return result === null
+  if (!fields(result, 'winner', 'reason')) return false
+  const { winner, reason } = result
+  switch (reason) {
+    case 'timeout':
+      return clock !== 'none' && remaining[position.turn] === 0 &&
+        (winner === null || winner === other(position.turn))
+    case 'mate':
+      return winner === other(position.turn)
+    case 'resign':
+      return side(winner)
+    case 'agreement':
+    case 'stalemate':
+    case 'material':
+    case 'repetition':
+    case 'quiet':
+    case 'limit':
+      return winner === null
+    default:
+      return false
+  }
+}
+
 /** Fail closed on inconsistent storage. Never mistake a damaged record for
  * a vacant seat or commit a new turn over its only recoverable copy. */
 export function restoreMatch(match: Match): Match {
   const { position, moves, size, variant, players, phase, host, clock, remaining } = match
   const paired = phase === 'playing' || phase === 'finished'
+  if (!fields(players, 'w', 'b')) throw new Error('Inconsistent stored game')
   const guest = players[other(host)]
   const layout = match.setup
   if (
@@ -140,6 +170,7 @@ export function restoreMatch(match: Match): Match {
     ![match.asOf, remaining.w, remaining.b].every((n) => Number.isSafeInteger(n) && n >= 0) ||
     !Array.isArray(moves) ||
     moves.length > maxPlies ||
+    (!paired && moves.length !== 0) ||
     position.size !== size ||
     position.variant !== variant ||
     position.setup !== layout ||
@@ -149,7 +180,8 @@ export function restoreMatch(match: Match): Match {
     !Array.isArray(position.board) ||
     position.board.length !== size * size ||
     !Array.isArray(position.history) ||
-    position.history.length !== moves.length + 1
+    position.history.length !== moves.length + 1 ||
+    !validStatus(match)
   )
     throw new Error('Inconsistent stored game')
   if (match.setup !== undefined) return match

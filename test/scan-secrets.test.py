@@ -69,6 +69,9 @@ def main():
         report = audit(root, binary, 1)
         require({"sensitive-file", "credential-setting", "key-material"} <= report["findings"].keys(),
                 "credential-file-and-uri")
+        for keyfile in [".envrc", "private.pem", "backup.sqlite-wal", "game.db"]:
+            (root / keyfile).write_text("synthetic")
+        require(audit(root, binary, 1)["findings"]["sensitive-file"] >= 5, "additional-private-files")
         (root / "bad.zip").write_bytes(b"PK\x03\x04only-fake")
         require(audit(root, binary, 2)["status"] == "incomplete", "invalid-archive")
     print("PASS offline detection, nested worker assets, redaction and fail-closed checks")

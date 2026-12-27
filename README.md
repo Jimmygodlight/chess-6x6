@@ -1,6 +1,6 @@
-# Rankshift Chess · 0.3.4
+# Rankshift Chess · 0.3.5
 
-[Play the existing public game (0.3.1)](https://one-knight-only-play.elated-basil-3696.chatgpt.site/) · [Hosted build and migration notes](hosting/README.md)
+[Play the existing public game (0.3.1)](https://one-knight-only-play.elated-basil-3696.chatgpt.site/) · [Hosted build and migration notes](hosting/README.md) · [Privacy policy](PRIVACY.md)
 
 Play a friend by unlisted link, take turns on one device, challenge the built-in bot or solve a mate-in-one puzzle. The web client, game engine, two multiplayer backends and offline iOS project live in this repository. The app uses its own assets and runs without a third-party gaming account. The source is maintained in [Jimmygodlight/chess-6x6](https://github.com/Jimmygodlight/chess-6x6). Keep deployment credentials and private game data outside the repository. See [third-party notices](THIRD_PARTY.md) for the licenses covering bundled material.
 
@@ -34,13 +34,19 @@ In local play **Undo** restores the captured piece, castling and jump rights. Ag
 
 ## Online play
 
-In 0.3.4, choose **Play a friend → Time control** before selecting **Create game link**. Leave **Untimed** selected for a relaxed match. For a clock, pick **1 min**, **3 min**, **3 + 2**, **5 min**, **5 + 3**, **10 min**, **15 + 10** or **Custom**. For example, **5 + 3** gives each player five minutes and adds three seconds after each move. Custom games allow 1–60 whole minutes per player and 0–30 extra seconds per move.
+Choose **Play a friend → Time control** before selecting **Create game link**. Leave **Untimed** selected for a relaxed match. For a clock, pick **1 min**, **3 min**, **3 + 2**, **5 min**, **5 + 3**, **10 min**, **15 + 10** or **Custom**. For example, **5 + 3** gives each player five minutes and adds three seconds after each move. Custom games allow 1–60 whole minutes per player and 0–30 extra seconds per move.
 
 Send the link privately. The first browser to join gets the other seat. Guests see the settings before joining. Only the host chooses the clock, and it starts when the guest joins. The display shows tenths in the final seconds. The server decides timeouts, and clocks continue during disconnects. For playtesting over slower connections, try **5 + 3** or **15 + 10** to allow for network and polling delays.
 
 Return using the same browser and link. Draw offers, resignation and mutually accepted rematches are supported. Rematches switch colours, reset both clocks to the original time control and reroll a Chess960 start. On an updated site, reload older tabs before opening a new custom-clock invitation.
 
-Room credentials stay in the browser. The server stores a room-specific digest, state and move history. Rooms expire after seven days without a state change. Export a replay before a rematch. A replay code contains only starting rules and moves. Version 4 preserves the full setup including the Chess960 number. Older v1–v3 replays and saved games retain their original empty knight squares and non-capturing power. Start a new game for the updated rules.
+Your browser keeps a private seat key and sends it only to the game server for room requests. The server stores a room-specific hash, state and move history. Access expires after seven days without a state change. Cleanup and backup retention can take longer. Export a replay before a rematch. A replay code contains only starting rules and moves. Version 4 preserves the full setup including the Chess960 number. Older v1–v3 replays and saved games retain their original empty knight squares and non-capturing power. Start a new game for the updated rules.
+
+## Privacy
+
+Choose **Settings → Privacy policy** on the web, in the offline file or in the iOS app. Both players can also read the policy before creating or joining an online game. Deployed web builds serve a separate, script-free page at `/privacy.html` on the game site. The offline copy is built into the game.
+
+The [policy](PRIVACY.md) covers browser storage, multiplayer, technical request data, sharing, deletion and contact. The game has no advertising, analytics or cross-site tracking. Each host can have separate logs and backups. Review the [release checklist](RELEASE.md#privacy-before-publication) for your deployment.
 
 ## Run locally
 
@@ -67,7 +73,7 @@ Open http://127.0.0.1:4174 in two separate browser profiles. SQLite is in memory
 
 **Cloudflare** supports multiplayer via a Worker with a private D1 database bound as `DB`. For static Pages hosting, upload the contents of a fresh `npm run pages` build. Static hosting alone supports local modes only.
 
-See [release and rollback](RELEASE.md), [security policy](SECURITY.md), [0.3.3 checks](BENCHMARKS.md) and [previous release report](RELEASE-0.3.2.md). The [iOS project](ios/README.md) bundles the offline game with native replay storage, export and haptics. The [0.3.2 unsigned simulator check](https://github.com/Jimmygodlight/chess-6x6/actions/runs/52087401698) passed on Xcode 16.4. Signing, physical device checks and App Store distribution are separate steps.
+See [release and rollback](RELEASE.md), [security policy](SECURITY.md), [0.3.5 security review](SECURITY-0.3.5.md), [0.3.3 checks](BENCHMARKS.md) and [previous release report](RELEASE-0.3.2.md). The [iOS project](ios/README.md) bundles the offline game with native replay storage, export and haptics. The [0.3.2 unsigned simulator check](https://github.com/Jimmygodlight/chess-6x6/actions/runs/52087401698) passed on Xcode 16.4. Signing, physical device checks and App Store distribution are separate steps.
 
 ## Install and play offline
 

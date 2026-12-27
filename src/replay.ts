@@ -60,9 +60,10 @@ export function encodeReplay(
 
 type Replay = { variant: Variant; moves: Move[]; legacy: boolean; size: BoardSize; setup: Setup }
 
-/** Validate a shared hash from the initial position, including all prior rights and draws. */
-export function decodeReplay(hash: string): Replay | null {
-  if (typeof hash !== 'string' || hash.length > 9 + 3 * maxPlies) return null
+// Each ply uses two characters. Only seven- and eight-file promotions add a
+// third, and each of the starting pawns can promote at most once.
+function replayHeader(hash: string) {
+  if (typeof hash !== 'string' || hash.length > 9 + 2 * maxPlies + 16) return null
   const legacy = hash[1] === '1'
   const variant = variants.find((v) => codes[v] === hash[2])
   const size = hash[3] === '7' ? 7 : hash[3] === '8' ? 8 : 6
@@ -71,8 +72,38 @@ export function decodeReplay(hash: string): Replay | null {
   if (typeof setup === 'number' && (size !== 8 || !Number.isInteger(setup) || setup < 0 || setup >= 960))
     return null
   const prefix = header(variant, legacy, size, setup)
+  const length = hash.length - prefix.length
+  if (length > 2 * maxPlies + (size === 6 ? 0 : 2 * size) || (size === 6 && length % 2)) return null
   if (!hash.startsWith(prefix) || /[^A-Za-z0-9_-]/.test(hash.slice(prefix.length))) return null
+  return { variant, legacy, size, setup, prefix } as const
+}
 
+/** Extract one code from pasted text without navigating to or fetching a URL.
+ * Always pass the result to decodeReplay for the legal-move checks. */
+export function replayFragment(input: string): string | null {
+  if (typeof input !== 'string' || input.length > 4096) return null
+  const value = input.trim()
+  if (/[\\\s\p{Cc}\p{Cf}]/u.test(value)) return null
+  const start = value.indexOf('#')
+  if (start < 0) return null
+  if (start > 0) {
+    if (!/^https?:\/\/[^/?#]/i.test(value)) return null
+    try {
+      const url = new URL(value)
+      if (url.username || url.password) return null
+    } catch {
+      return null
+    }
+  }
+  const hash = value.slice(start)
+  return replayHeader(hash) ? hash : null
+}
+
+/** Validate a shared hash from the initial position, including all prior rights and draws. */
+export function decodeReplay(hash: string): Replay | null {
+  const parsed = replayHeader(hash)
+  if (!parsed) return null
+  const { variant, legacy, size, setup, prefix } = parsed
   const moves: Move[] = []
   let position = initial(variant, legacy, size, setup)
   let i = prefix.length

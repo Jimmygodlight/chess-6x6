@@ -21,6 +21,12 @@ git diff --check
 
 The last web build selects multiplayer. Keep a separate copy of the earlier Pages output for a static site. Check the version and SHA-256 manifest before distributing archives. Rebuild and review generated files after changes. Publish only the reviewed release tree. Keep local Git backups, credentials, logs and game data private.
 
+## Privacy before publication
+
+- Check [PRIVACY.md](PRIVACY.md) against the deployed provider, actual logs, retention, backups and processing locations. Publish the operator's identity and a monitored private contact for privacy requests. The default notice directs players to the operator through their invitation contact. Never ask for seat keys or post private links in GitHub issues.
+- Update the notice and date when data practices change. Use a single title, second-level headings and plain paragraphs. Rebuild the web and offline editions and refresh the iOS resource. Browser tests cover policy access before an invite or join, while offline and in the iOS bridge. The Worker test compares the public page against the same source.
+- Verify that the deployed `/privacy.html` opens over HTTPS without sign-in or JavaScript. Check the hosting layer for added trackers, cookies and logs. Limit access to operational data and handle privacy requests through a private channel. Match store disclosures to the actual binary and its providers.
+
 ## Publish under the owner's accounts
 
 The canonical public repository is [Jimmygodlight/chess-6x6](https://github.com/Jimmygodlight/chess-6x6). The owner approved publishing the full release source after the 0.3.1 audit. Repository visibility and live room access are separate. Keep provider credentials, deployment state, database exports and unreviewed development history outside the public tree. Require the security workflow to pass on future changes. Keep production credentials and approvals separate from pull request builds.

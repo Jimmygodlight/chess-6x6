@@ -48,6 +48,7 @@ function worker(
       './icons/mark.png',
       './manifest.webmanifest',
       './THIRD_PARTY.md',
+      './privacy.html',
       './api/room',
       './assets/app.js?private',
       'https://other.test/file.css',
@@ -156,6 +157,8 @@ test('only game navigations get the offline document, never API or private reque
   const { request, shell } = worker()
   assert.equal(await request('/?offline=true#2o.'), shell)
   assert.equal(await request('/index.html'), shell)
+  assert.equal(request('/privacy.html'), undefined)
+  assert.equal(request('/privacy.html', 'same-origin'), undefined)
   assert.equal(request('/api/room'), undefined)
   assert.equal(request('/api/room', 'same-origin', 'POST'), undefined)
   assert.equal(request('/assets/app.js?private', 'same-origin'), undefined)

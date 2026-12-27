@@ -58,7 +58,7 @@ function setup(t: TestContext) {
       assert.equal(options.mode, 'same-origin')
       assert.equal(options.redirect, 'error')
       assert.equal(options.credentials, 'omit')
-      assert.equal(options.referrerPolicy, 'same-origin')
+      assert.equal(options.referrerPolicy, 'strict-origin')
       assert.equal(options.cache, 'no-store')
       calls.push(JSON.parse(String(options.body)))
       return replies.shift() ?? room()

@@ -87,6 +87,7 @@ try {
     })
   const files = await cacheFiles()
   assert.ok(files.includes('/') && files.includes('/manifest.webmanifest'))
+  assert.ok(!files.includes('/privacy.html'))
   assert.ok(!files.some((name) => name.startsWith('/api/')))
   const sound = files.find((name) => name.endsWith('.wav'))
   assert.ok(sound, 'Missing audio in offline cache')
@@ -123,6 +124,10 @@ try {
   await context.setOffline(true)
   await page.reload()
   await settings(page)
+  await page.getByRole('button', { name: 'Privacy policy' }).click()
+  await page.locator('#privacy[open] .policy > h2').first().waitFor()
+  await page.locator('#privacy button').click()
+  await page.locator('#privacy').waitFor({ state: 'detached' })
   await close(page)
   assert.ok(
     await page.evaluate(async (path) => {

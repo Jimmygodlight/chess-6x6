@@ -90,7 +90,7 @@ function localData(key: string, value: unknown) {
   return Object.keys(selected).length ? selected : null
 }
 
-// The largest 1,024-ply replay uses at most 3,081 characters before JSON metadata.
+// The largest 1,024-ply replay uses at most 2,073 characters before JSON metadata.
 const maxSave = 8192
 
 /** Return false on denied or unavailable storage. Play can continue in memory. */

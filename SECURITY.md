@@ -16,6 +16,8 @@ Deployment scripts pin the reviewed file for dry run, D1 operations and upload. 
 
 ## Access and privacy model
 
+The [player privacy policy](PRIVACY.md) is the source for the Settings dialog, both online entry points, the hosted privacy page and the offline and iOS bundles. Keep data practices and the published notice in sync. Room requests omit browser credentials and limit the referrer to the origin. A room key is still needed in the request body to verify the seat.
+
 - There is no account or password database. The unlisted room link authorizes a visitor to request the open seat. The first other browser to join gets that seat. A link preview only reads public metadata. Cancel an unused invitation if you sent it to the wrong person.
 - Each player holds an independent, random 128-bit seat credential. The browser sends it only in the same-origin JSON request body. A share link contains the room ID in the fragment. A separate replay link intentionally reveals moves. Neither grants the other player's identity. Game state and moves are returned only to seated players.
 - The server stores a room-scoped SHA-256 digest of each random credential. It checks membership, revision, turn and legality server-side. Clocks use server time. Revision-checked updates prevent simultaneous claims or moves from overwriting each other.
@@ -52,6 +54,8 @@ Use one production D1 database and separate local or staging databases. Only the
 Never store credentials in client variables, `VITE_*`, Git, build assets, source maps, screenshots, CI output or shell arguments. The Cloudflare version uses a D1 binding. The Vercel function uses a dedicated private Blob store with server-only provider credentials. Vite environment-file loading and implicit public-directory copying are disabled. If a future integration needs credentials, inject them server-side through managed secret storage with a scoped, revocable identity. Avoid copying any environment file into a release.
 
 ## Automated checks
+
+See the [0.3.5 security review](SECURITY-0.3.5.md) for the abuse cases and remaining operational risks. Before committing, review and run `node tools/private-files.mjs --install` once per checkout with Node 24. It installs a standalone copy of the staged filename check in the default local Git hooks folder and refuses to replace existing hooks. In a shared hook setup, integrate `node tools/private-files.mjs` with your existing checks. A fresh checkout does not inherit installed hooks. The release policy checks the Git index when available. Run the content scan as well, since an innocent file name can still contain a secret.
 
 The root workflow checks pushes to main, pull requests, manual runs and a weekly schedule. It uses read-only repository permission, full history, pinned actions and no retained checkout credential. It performs an npm audit that fails at moderate severity, verifies registry signatures, runs tests and checks the bundled artifacts. Review each lockfile and action update, inspect integrity changes and require the workflow before merge. Enable native secret scanning, push protection and private disclosure in GitHub settings where available.
 

@@ -5,6 +5,7 @@ import { extname } from 'node:path'
 import { DatabaseSync } from 'node:sqlite'
 import test from 'node:test'
 import { localDatabase } from '../server/local.ts'
+import { privacyContent } from '../src/privacy.ts'
 import { decodeReplay } from '../src/replay.ts'
 import worker from '../worker-dist/server/index.js'
 
@@ -33,6 +34,7 @@ test('the bundled Worker serves the game and every offline asset with its MIME t
   assert.ok(list, 'Missing generated service worker asset list')
   const files = JSON.parse(list[1])
   assert.ok(files.includes('./') && files.includes('./manifest.webmanifest'))
+  assert.ok(!files.includes('./privacy.html'))
   const content = new Map()
   for (const path of files) {
     assert.ok(!path.includes('/api/'), 'A room endpoint must never be cached')
@@ -48,6 +50,7 @@ test('the bundled Worker serves the game and every offline asset with its MIME t
   const html = content.get('./').toString()
   assert.equal(await (await asset('/index.html')).text(), html)
   for (const [, path] of html.matchAll(/(?:href|src)="(\.\/[^"]+)"/g)) {
+    if (path === './privacy.html') continue
     assert.ok(content.has(path), `Uncached entry asset ${path}`)
   }
   const client = content.get(html.match(/<script[^>]+src="([^"]+)"/)[1]).toString()
@@ -72,15 +75,55 @@ test('the bundled Worker serves the game and every offline asset with its MIME t
   }
 })
 
+test('the public privacy page serves the policy without running the game', async () => {
+  const response = await asset('/privacy.html')
+  assert.equal(response.status, 200)
+  assert.equal(response.headers.get('content-type'), 'text/html; charset=utf-8')
+  assert.equal(response.headers.get('cache-control'), 'no-cache')
+  const page = await response.text()
+  const policy = privacyContent(readFileSync('PRIVACY.md', 'utf8'))
+  assert.match(page, /<h1>Privacy policy<\/h1>/)
+  assert.ok(page.includes('<div class="policy">' + policy + '</div>'))
+  assert.doesNotMatch(page, /<script\b|\bon[a-z]+=|\bstyle=|\bsrc=/i)
+  const game = await (await asset('/')).text()
+  assert.ok(game.includes('<a href="./privacy.html" rel="privacy-policy">Privacy policy</a>'))
+  const stylesheet = game.match(/<link\b[^>]*\brel="stylesheet"[^>]*>/)[0]
+  assert.ok(stylesheet.includes('integrity="sha384-') && page.includes(stylesheet))
+  assert.ok(page.includes('<a href="./">'))
+  for (const [, path] of page.matchAll(/href="([^"]+)"/g)) {
+    assert.ok(path === './' || path.startsWith('./assets/'))
+    assert.equal((await asset(path)).status, 200)
+  }
+})
+
 test('the static allowlist excludes unknown routes, server files and deployment metadata', async () => {
   for (const path of [
     '/missing',
+    '/admin',
+    '/admin/',
+    '/api/admin',
+    '/api/login',
+    '/api/signup',
+    '/api/payments',
+    '/api/upload',
+    '/api/query',
     '/api/unknown',
+    '/.env.local',
+    '/.dev.vars',
+    '/wrangler.owner.jsonc',
+    '/matches.sqlite',
     '/server/index.js',
     '/drizzle/0000_matches.sql',
     '/_headers',
+    '/PRIVACY.md',
+    '/other.html',
   ]) {
-    assert.equal((await asset(path)).status, 404, path)
+    for (const method of ['GET', 'HEAD']) {
+      const response = await asset(path, method)
+      assert.equal(response.status, 404, path)
+      assert.equal(response.headers.get('cache-control'), 'no-store')
+    }
+    assert.equal((await asset(path, 'POST')).status, 405, path)
   }
   const head = await asset('/', 'HEAD')
   assert.equal(head.status, 200)
@@ -136,6 +179,7 @@ test('all responses apply browser policy, never set cookies, and expose no CORS 
   const { securityHeaders } = await import('../server/headers.ts')
   for (const reply of [
     await asset('/'),
+    await asset('/privacy.html'),
     await asset('/sw.js'),
     await asset('/missing'),
     await asset('/api/room'),

@@ -10,7 +10,7 @@ import {
   type Move,
   type Variant,
 } from '../src/engine.ts'
-import { decodeReplay, encodeReplay } from '../src/replay.ts'
+import { decodeReplay, encodeReplay, maxPlies, replayFragment } from '../src/replay.ts'
 
 function roundTrip(variant: Variant, line: string, legacy = false, size: BoardSize = 6) {
   let position = initial(variant, legacy, size, 'old')
@@ -159,6 +159,56 @@ test('bad versions, variants, encodings, impossible moves and oversized links fa
   assert.equal(encodeReplay('once', Array(1024).fill(move)).length, 2054)
   assert.throws(() => encodeReplay('once', Array(1025).fill(move)), RangeError)
   assert.throws(() => encodeReplay('once', [], true, 8), RangeError)
+})
+
+test('pasted codes and web links keep only the exact replay fragment across versions', () => {
+  for (const hash of ['#1o.Ny', '#2p.', '#3o8._u', '#4n7s.', '#4o8r959.']) {
+    for (const prefix of ['', 'https://example.test/play/?from=archive', 'http://[::1]:3000/']) {
+      const fragment = replayFragment(' \t' + prefix + hash + '\r\n')
+      assert.equal(fragment, hash)
+      assert.ok(decodeReplay(fragment))
+    }
+  }
+  // A syntactically valid transport still passes through the game engine.
+  assert.equal(decodeReplay(replayFragment('#4o8s.AA')!), null)
+})
+
+test('pasting unrelated or unsafe text never silently recovers a trailing game', () => {
+  for (const value of [
+    'extra text #1o.Ny',
+    'https://example.test/',
+    'https:///path/#1o.Ny',
+    'https://player@example.test/#1o.Ny',
+    'https://host.test:99999/#1o.Ny',
+    'https://examp\u202ele.test/#1o.Ny',
+    'https://example.test/\n#1o.Ny',
+    'https://example.test\\play#1o.Ny',
+    'file:///play/#1o.Ny',
+    'data:text/plain,#1o.Ny',
+    'javascript:void(0)#1o.Ny',
+    'https://example.test/#1o.Ny#2o.Ny',
+    '#1o.Ny\u0000',
+    '#1o.Ny\u200b',
+    '#1o.Ny\n#1o.Ny',
+    '#room=abc',
+  ]) assert.equal(replayFragment(value), null)
+  for (const value of [null, {}, [], 0, true]) {
+    assert.equal(replayFragment(value as string), null)
+    assert.equal(decodeReplay(value as string), null)
+  }
+})
+
+test('transport bounds cover 1,024 turns and at most one promotion per starting pawn', () => {
+  const link = 'https://example.test/'.padEnd(4096 - '#1o.Ny'.length, 'a') + '#1o.Ny'
+  assert.equal(replayFragment(link), '#1o.Ny')
+  assert.equal(replayFragment(' ' + link), null)
+  for (const [prefix, extra] of [['#1o.', 0], ['#4o6s.', 0], ['#3o7.', 14], ['#4o8r959.', 16]] as const) {
+    const boundary = prefix + 'A'.repeat(2 * maxPlies + extra)
+    assert.equal(replayFragment(boundary), boundary)
+    assert.equal(replayFragment(boundary + 'AA'), null)
+    assert.equal(decodeReplay(boundary + 'AA'), null)
+  }
+  assert.equal(replayFragment('#4o6s.A'), null)
 })
 
 test('every Chess960 seed survives sharing and a non-960 board rejects it', () => {
