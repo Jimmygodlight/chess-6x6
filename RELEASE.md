@@ -14,6 +14,7 @@ npm run pages
 npm run release:check
 npm run check:cloudflare
 node tools/check-cloudflare.mjs
+npm run test:deployment
 npm run test:ui
 git diff --check
 ```
@@ -35,7 +36,7 @@ The canonical public repository is [Jimmygodlight/chess-6x6](https://github.com/
 
 Follow the [account setup and deployment instructions](CLOUDFLARE.md). The public `wrangler.jsonc` is a template without a database ID. Cloudflare can provision it in a new repository, or an owner can keep a local ignored `wrangler.owner.jsonc` for direct deployment. The current release makes no schema changes to an existing 0.3.1 database. A fresh database needs both migrations.
 
-Run the dry run and local D1 test after the multiplayer build. Confirm the Worker exposes one D1 binding, the target database is dedicated to this game and the account belongs to the owner. For subsequent releases, record a tested recovery point and confirm migration compatibility with the rollback version. The GitHub test workflows have no production deployment privileges.
+Run the dry run and local D1 tests after the multiplayer build. The deployment rehearsal redirects migrations to temporary local storage and intercepts the final upload. A failed or cancelled deployment must leave the last working Worker in place. Confirm the Worker exposes one D1 binding, the target database is dedicated to this game and the account belongs to the owner. For subsequent releases, record a tested recovery point and confirm migration compatibility with the rollback version. The GitHub test workflows have no production deployment privileges.
 
 ## Recovery and rollback
 

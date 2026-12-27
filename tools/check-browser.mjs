@@ -119,6 +119,40 @@ try {
   assert.equal(await b.locator('.move').count(), 3)
   await a.context().close()
   await b.context().close()
+  // In a classic game White can queue exd6 before Black commits ...d5.
+  // First cancel by right-click, then requeue and verify both seats agree.
+  const white = await context(host + '/', 1280)
+  await white.locator('#actions [data-act=online]').click()
+  await white.locator('[data-val="8"]').click()
+  await white.selectOption('#variant', 'plain')
+  await white.locator('[data-val="w"]').click()
+  await press(white, 'createInvite')
+  const black = await context(await white.locator('input[data-invite]').inputValue(), 375)
+  await press(black, 'join')
+  await white.locator('dialog[open]').waitFor({ state: 'hidden' })
+  await move(white, 'e2', 'e4')
+  await black.locator('.move').first().waitFor()
+  await move(black, 'a7', 'a6')
+  await white.locator('.move').nth(1).waitFor()
+  await move(white, 'e4', 'e5')
+  await white.locator('.move').nth(2).waitFor()
+  await move(white, 'e5', 'd6')
+  assert.equal(await white.locator('.sq.queued').count(), 2)
+  await white.locator('.sq.queued').first().click({ button: 'right' })
+  assert.equal(await white.locator('.sq.queued').count(), 0)
+  await move(white, 'e5', 'd6')
+  assert.equal(await white.locator('.sq.queued').count(), 2)
+  await black.locator('.move').nth(2).waitFor()
+  await move(black, 'd7', 'd5')
+  for (const client of [white, black]) {
+    await client.locator('.move').nth(4).waitFor()
+    assert.equal(await client.locator('.move').count(), 5)
+    assert.equal(await client.locator('.sq.queued').count(), 0)
+    assert.equal(await client.locator('[aria-label^="d6 White pawn"]').count(), 1)
+    assert.equal(await client.locator('[aria-label^="d5 empty"]').count(), 1)
+    await noErrors(client)
+    await client.context().close()
+  }
   const h = await context(host + '/', 1280)
   await h.locator('#actions [data-act=online]').click()
   await h.locator('[data-val="w"]').click()
@@ -204,7 +238,7 @@ try {
   await noErrors(file)
   assert.deepEqual({ errors, external, refusals }, { errors: 0, external: 0, refusals: 0 })
   console.log(
-    'Isolated Chromium passed. Web CSP, SRI, bot reply, invite, two seats, refresh, premove, conditional recapture, cancellation, undo, 7×7, Chess960 and offline game. No unexpected requests.',
+    'Isolated Chromium passed. Web CSP, SRI, bot reply, invite, two seats, refresh, premove, conditional recapture, right-click cancellation, online en passant, undo, 7×7, Chess960 and offline game. No unexpected requests.',
   )
 } catch (error) {
   console.error(

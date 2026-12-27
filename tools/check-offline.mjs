@@ -13,6 +13,7 @@ const browser = await chromium.launch({ executablePath, headless: true })
 const issues = []
 let slow = false
 let update = false
+const installGate = Promise.withResolvers()
 const nextVersion = '0000000000000001'
 const server = createServer(async (req, res) => {
   if (req.method !== 'GET' || req.url.startsWith('/api/')) {
@@ -32,6 +33,7 @@ const server = createServer(async (req, res) => {
         ),
     )
   }
+  if (update && req.url === '/THIRD_PARTY.md') await installGate.promise
   const serve = () => res.writeHead(response.status, Object.fromEntries(response.headers)).end(body)
   if (slow && req.url === '/') setTimeout(serve, 7000).unref()
   else serve()
@@ -65,9 +67,11 @@ try {
     })
   })
   const page = await context.newPage()
+  const status = (client, expected) =>
+    client.locator('[data-offline-status]').filter({ hasText: expected }).waitFor()
   const settings = async (client, expected = 'Ready to play offline') => {
     await client.locator('header [data-act=settings]').click()
-    await client.locator('[data-offline-status]').filter({ hasText: expected }).waitFor()
+    await status(client, expected)
   }
   const close = (client) => client.locator('dialog [data-act=close]').click()
   await page.goto(origin)
@@ -75,7 +79,7 @@ try {
   const install = page.locator('[data-act=install]')
   await install.click()
   await page.getByRole('button', { name: 'Back to settings' }).click()
-  await page.locator('[data-offline-status]').filter({ hasText: 'Ready to play offline' }).waitFor()
+  await status(page, 'Ready to play offline')
   const cacheFiles = () =>
     page.evaluate(async () => {
       const [name] = await caches.keys()
@@ -145,10 +149,21 @@ try {
   assert.ok(elapsed < 6500, 'Cached board should beat the delayed response')
   slow = false
 
+  // Keep one tab open before discovery and start another mid-install.
+  await settings(page)
   update = true
   await page.evaluate(async () => (await navigator.serviceWorker.ready).update().then(() => true))
+  await page.waitForFunction(async () => !!(await navigator.serviceWorker.ready).installing)
+  const second = await context.newPage()
+  await second.goto(origin)
+  await second.locator('header [data-act=settings]').click()
+  await second.locator('[data-offline-status]').waitFor()
+  installGate.resolve()
   await page.waitForFunction(async () => !!(await navigator.serviceWorker.ready).waiting)
-  await page.reload()
+  await status(page, 'Close all game tabs')
+  await status(second, 'Close all game tabs')
+  await second.close()
+  await close(page)
   await settings(page, 'Close all game tabs')
   assert.equal((await page.evaluate(() => caches.keys())).length, 2)
   await page.close()

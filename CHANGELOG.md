@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.3 · Deployment safeguards and offline updates
+
+- Use one validated Wrangler configuration for the full release. Stop on declined confirmation, conflicting targets, incomplete D1 migrations or missing game tables.
+- Keep the update notice visible when a service worker finishes installing after startup, even if the prior worker replies late. Preserve active tabs and saves.
+- Exercise deployment with a disposable D1 database. Expand legal move, Chess960, en passant, online cancellation and premove tests. No change to game rules or database schema.
+- Refresh the Xcode version to build 4. The bundled offline board is unchanged.
+
 ## 0.3.2 · Owner deployment and iOS build 3
 
 - Added a Cloudflare deploy button, a dedicated D1 configuration check, a local Worker multiplayer test and a dry run. No new schema migration, player account or service key.

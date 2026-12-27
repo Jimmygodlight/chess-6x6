@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { getEventListeners } from 'node:events'
 import test, { type TestContext } from 'node:test'
 import { setImmediate } from 'node:timers/promises'
 
@@ -14,15 +15,16 @@ async function setup(t: TestContext, standalone = false) {
     },
   }
   let calls = 0
-  const registration = {
-    waiting: false,
+  const registration = Object.assign(new EventTarget(), {
+    installing: null as EventTarget | null,
+    waiting: null as EventTarget | null,
     active: {
       postMessage(data: string, ports: MessagePort[]) {
         assert.equal(data, 'rankshift-offline-check')
         ports[0].postMessage(true)
       },
     },
-  }
+  })
   const service = {
     ready: Promise.resolve(registration),
     async register(path: string, options: RegistrationOptions) {
@@ -96,9 +98,54 @@ test('an older worker that cannot confirm its files never claims offline readine
 
 test('pending updates explain how to finish switching versions', async (t) => {
   const { api, registration } = await setup(t)
-  registration.waiting = true
+  registration.waiting = new EventTarget()
   api.setupApp()
   await setImmediate()
+  assert.match(api.appControls(), /Close all game tabs/)
+})
+
+test('an update already installing at startup takes priority over a late cache reply', async (t) => {
+  const { api, registration, label } = await setup(t)
+  const worker = new EventTarget()
+  registration.installing = worker
+  let reply: MessagePort | undefined
+  registration.active.postMessage = (_, ports) => {
+    reply = ports[0]
+  }
+  api.setupApp()
+  await setImmediate()
+  assert.ok(reply)
+  registration.installing = null
+  registration.waiting = worker
+  worker.dispatchEvent(new Event('statechange'))
+  assert.match(label.textContent, /Close all game tabs/)
+  reply.postMessage(true)
+  await setImmediate()
+  assert.match(label.textContent, /Close all game tabs/)
+  assert.match(api.appControls(), /Close all game tabs/)
+})
+
+test('later updates refresh open settings and survive a cache timeout after retry', async (t) => {
+  const { api, registration, label, tab } = await setup(t)
+  registration.active.postMessage = (_, ports) => ports[0].postMessage(false)
+  api.setupApp()
+  await setImmediate()
+  assert.match(label.textContent, /Reload while online/)
+  registration.active.postMessage = () => {}
+  tab.dispatchEvent(new Event('online'))
+  await setImmediate()
+  assert.equal(getEventListeners(registration, 'updatefound').length, 1)
+  const worker = new EventTarget()
+  registration.installing = worker
+  registration.dispatchEvent(new Event('updatefound'))
+  assert.doesNotMatch(label.textContent, /Close all game tabs/)
+  registration.installing = null
+  registration.waiting = worker
+  worker.dispatchEvent(new Event('statechange'))
+  assert.match(label.textContent, /Close all game tabs/)
+  t.mock.timers.tick(3000)
+  await setImmediate()
+  assert.match(label.textContent, /Close all game tabs/)
   assert.match(api.appControls(), /Close all game tabs/)
 })
 

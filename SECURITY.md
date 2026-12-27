@@ -12,6 +12,8 @@ The public GitHub repository contains the reviewed source and an ID-free Cloudfl
 
 The GitHub checks use read-only repository permissions and no production secrets. The Worker dry run and loopback D1 simulation use synthetic data. The iOS job uses a new simulator with no signing credentials. Authorize deployments separately and keep production bindings away from pull requests. Review changes to dependencies, migrations, deployment scripts and workflow permissions before merging.
 
+Deployment scripts pin the reviewed file for dry run, D1 operations and upload. Configuration changes or conflicting target overrides stop the operation. Terminal deployments require an affirmative answer before migration. Non-interactive CI jobs must be trusted because their deployment command authorizes the migration. A metadata-only verification step blocks publication on missing tables, failed queries or unexpected migration history. These checks do not establish database ownership or validate historical rows. See [deployment safeguards](CLOUDFLARE.md#deployment-safeguards).
+
 ## Access and privacy model
 
 - There is no account or password database. The unlisted room link authorizes a visitor to request the open seat. The first other browser to join gets that seat. A link preview only reads public metadata. Cancel an unused invitation if you sent it to the wrong person.

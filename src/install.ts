@@ -12,7 +12,8 @@ let checking = false
 const preparing = 'Preparing offline play…'
 const unavailable = 'Offline play is unavailable in this browser.'
 const failed = 'Couldn’t confirm offline play. Reload while online to try again.'
-let statusText = preparing
+let cacheStatus = preparing
+let registration: ServiceWorkerRegistration | undefined
 
 function isApp() {
   return (
@@ -22,12 +23,24 @@ function isApp() {
   )
 }
 
+// A replacement can finish installing before or after the active worker replies.
+function offlineStatus() {
+  return registration?.waiting
+    ? 'Update ready. Close all game tabs and reopen while online to update offline play.'
+    : cacheStatus
+}
+
 function updateStatus() {
   const label = document.querySelector<HTMLElement>('[data-offline-status]')
-  if (label) label.textContent = statusText
+  if (label) label.textContent = offlineStatus()
   const button = document.querySelector<HTMLButtonElement>('[data-act="install"]')
   if (isApp()) button?.remove()
   else if (button) button.disabled = prompting
+}
+
+function watchInstalling() {
+  registration?.installing?.addEventListener('statechange', updateStatus)
+  updateStatus()
 }
 
 function bounded<T>(operation: Promise<T>, ms: number): Promise<T> {
@@ -59,21 +72,24 @@ async function prepare() {
   try {
     const service = navigator.serviceWorker
     if (!service || !window.isSecureContext) {
-      statusText = unavailable
+      cacheStatus = unavailable
       return
     }
-    const registration = await bounded(
+    const ready = await bounded(
       service.register('./sw.js', { updateViaCache: 'none' }).then(() => service.ready),
       15000,
     )
-    if (registration.waiting) {
-      statusText = 'Update ready. Close all game tabs and reopen while online to update offline play.'
-      return
+    if (registration !== ready) {
+      registration?.removeEventListener('updatefound', watchInstalling)
+      registration = ready
+      registration.addEventListener('updatefound', watchInstalling)
     }
+    watchInstalling()
+    if (registration.waiting) return
     const active = registration.active
-    statusText = active && (await checkCache(active)) ? 'Ready to play offline' : failed
+    cacheStatus = active && (await checkCache(active)) ? 'Ready to play offline' : failed
   } catch {
-    statusText = failed
+    cacheStatus = failed
   } finally {
     checking = false
     updateStatus()
@@ -94,14 +110,14 @@ export function setupApp() {
     updateStatus()
   })
   window.addEventListener('online', () => {
-    if (statusText === failed) void prepare()
+    if (offlineStatus() === failed) void prepare()
   })
   void prepare()
 }
 
 export function appControls() {
   return `<div class="install-app">${isApp() ? '' : '<button class="import" data-act="install"' + (prompting ? ' disabled' : '') + '>Install app</button>'}
-    <p class="desc" data-offline-status role="status">${statusText}</p></div>`
+    <p class="desc" data-offline-status role="status">${offlineStatus()}</p></div>`
 }
 
 export async function installApp(showHelp: () => void) {

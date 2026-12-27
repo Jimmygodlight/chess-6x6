@@ -50,6 +50,7 @@ jobs:
         run: |
           npm run check:cloudflare
           node tools/check-cloudflare.mjs
+          npm run test:deployment
       - name: Exercise the built game in isolated Chromium
         run: npm run test:ui
       - name: Scan all decoded release outputs
