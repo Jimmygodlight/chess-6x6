@@ -323,9 +323,15 @@ export async function game({ page, origin, step, click, act, expect, square }) {
 
   await step(
     'Checkmate',
-    'Play Fool’s Mate|Review board|Rematch from board',
-    'Black wins in two moves and the game can be reviewed or restarted.',
+    'Play Fool’s Mate|Review board|Review previous move|Undo during mate animation|Rematch from board',
+    'The king falls at checkmate and stands upright on previous positions, even during rapid review.',
     async () => {
+      await page.emulateMedia({ reducedMotion: 'no-preference' })
+      const kingPose = () =>
+        cell('e1').locator('.man').evaluate(async (king) => {
+          await Promise.all(king.getAnimations().map((a) => a.finished))
+          return getComputedStyle(king).transform
+        })
       await local(8, 'plain')
       await line('f2f3 e7e5 g2g4 d8h4')
       await page.locator('dialog[open] .checkmate').waitFor()
@@ -334,11 +340,24 @@ export async function game({ page, origin, step, click, act, expect, square }) {
       await click('dialog[open] .choice [data-act=close]')
       expect.equal(await count(), 4)
       expect.ok(await page.locator('[data-act=resign]').isDisabled())
+      expect.notEqual(await kingPose(), 'none')
+      await act('prev')
+      expect.equal(await label('e1'), 'e1 White king')
+      expect.equal(await kingPose(), 'none')
+      await act('next')
+      await act('undo')
+      expect.equal(await count(), 3)
+      expect.equal(await kingPose(), 'none')
+      await move('d8h4')
+      await click('dialog[open] .choice [data-act=close]')
+      await act('flip')
+      expect.notEqual(await kingPose(), 'none')
       await click('#hero [data-act=rematch]')
       expect.equal(await count(), 0)
       expect.equal((await saved()).human, 'b')
-      return 'Qh4# ended play, the final board stayed visible for review, then rematch cleared history and swapped colors.'
+      return 'The king fell on Qh4#, stood upright after Previous and Undo, and stayed tilted at mate after Flip. Rematch cleared history and swapped colors.'
     },
+    'Cancel the mate animation when leaving the mating position.',
   )
 
   await step(

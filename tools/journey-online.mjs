@@ -73,14 +73,25 @@ export async function online({ page, origin, step, click, act, expect, square, n
   )
   await step(
     'Online setup',
-    'Online Knight Shift|Online Take My Pawn|Online plain rules|Untimed|3 + 2|5 min|10 min|Online White|Online Random|Online Black',
+    'Online Knight Shift|Online Take My Pawn|Online plain rules|Untimed|1 min|3 min|3 + 2|5 min|5 + 3|10 min|15 + 10|Custom clock|Online White|Online Random|Online Black',
     'Each option becomes active and is reflected in the invitation.',
     async () => {
       for (const rule of ['once', 'plain', 'pawn']) {
         await page.selectOption('#variant', rule)
         expect.equal(await page.inputValue('#variant'), rule)
       }
-      for (const clock of ['3+2', '5+0', '10+0', 'none']) await option('clock', clock)
+      await wait(page, '[data-option=clock][data-val=none][aria-pressed=true]')
+      for (const clock of ['1+0', '3+0', '3+2', '5+0', '5+3', '10+0', '15+10', 'custom'])
+        await option('clock', clock)
+      await page.selectOption('#clock-minutes', '60')
+      await page.selectOption('#clock-increment', '30')
+      expect.match(await page.innerText('#time-description'), /60 min each, plus 30 sec per move/)
+      await option('clock', 'none')
+      expect.equal(await page.locator('.time-custom').count(), 0)
+      await option('clock', 'custom')
+      expect.equal(await page.inputValue('#clock-minutes'), '60')
+      expect.equal(await page.inputValue('#clock-increment'), '30')
+      await option('clock', 'none')
       for (const side of ['w', 'random', 'b']) await option('color', side)
       await page.evaluate(() => {
         let calls = 0
@@ -97,7 +108,7 @@ export async function online({ page, origin, step, click, act, expect, square, n
       await act('createInvite')
       invite = await link()
       expect.match(await page.innerText('.room-details'), /Black[\s\S]+Chess960 #[0-9]+[\s\S]+Untimed/)
-      return 'Three rules, four clocks and three colours selected. The server returned Black, Chess960 and untimed play.'
+      return 'Three rules, all presets, custom clocks and three colours selected. The server returned Black, Chess960 and untimed play.'
     },
   )
   await step(

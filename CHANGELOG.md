@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.4 · Host time controls
+
+- Keep untimed play as the default. Add 1 minute, 3 minutes, 5 + 3 and 15 + 10, plus custom time and increment. Keep the invite button in view on short screens.
+- Show both players the time control before joining and tenths in the final seconds. Validate the host's selection on the server and preserve it through reconnects and rematches.
+- Clear the checkmated king's tilt on undo and history navigation. Keep it when flipping the mated board. Refresh the offline iOS board for build 5.
+- Existing rooms need no migration. Read the [downgrade guidance](RELEASE.md#time-controls-in-034) before rolling back a server with new timed rooms.
+
 ## 0.3.3 · Deployment safeguards and offline updates
 
 - Use one validated Wrangler configuration for the full release. Stop on declined confirmation, conflicting targets, incomplete D1 migrations or missing game tables.

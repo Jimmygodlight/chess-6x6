@@ -1,4 +1,4 @@
-# Rankshift Chess · 0.3.3
+# Rankshift Chess · 0.3.4
 
 [Play the existing public game (0.3.1)](https://one-knight-only-play.elated-basil-3696.chatgpt.site/) · [Hosted build and migration notes](hosting/README.md)
 
@@ -34,7 +34,11 @@ In local play **Undo** restores the captured piece, castling and jump rights. Ag
 
 ## Online play
 
-Choose **Play a friend → Create game link** and send the link privately. The first browser to join gets the other seat. The clock starts on joining. A disconnect does not stop the clock. Return using the same browser and link. Draw offers, resignation and mutually accepted rematches are supported. Rematches switch colours and reroll a Chess960 start.
+In 0.3.4, choose **Play a friend → Time control** before selecting **Create game link**. Leave **Untimed** selected for a relaxed match. For a clock, pick **1 min**, **3 min**, **3 + 2**, **5 min**, **5 + 3**, **10 min**, **15 + 10** or **Custom**. For example, **5 + 3** gives each player five minutes and adds three seconds after each move. Custom games allow 1–60 whole minutes per player and 0–30 extra seconds per move.
+
+Send the link privately. The first browser to join gets the other seat. Guests see the settings before joining. Only the host chooses the clock, and it starts when the guest joins. The display shows tenths in the final seconds. The server decides timeouts, and clocks continue during disconnects. For playtesting over slower connections, try **5 + 3** or **15 + 10** to allow for network and polling delays.
+
+Return using the same browser and link. Draw offers, resignation and mutually accepted rematches are supported. Rematches switch colours, reset both clocks to the original time control and reroll a Chess960 start. On an updated site, reload older tabs before opening a new custom-clock invitation.
 
 Room credentials stay in the browser. The server stores a room-specific digest, state and move history. Rooms expire after seven days without a state change. Export a replay before a rematch. A replay code contains only starting rules and moves. Version 4 preserves the full setup including the Chess960 number. Older v1–v3 replays and saved games retain their original empty knight squares and non-capturing power. Start a new game for the updated rules.
 

@@ -17,6 +17,7 @@ import {
   type LiveView,
 } from '../src/protocol.ts'
 import { encodeReplay } from '../src/replay.ts'
+import { clockSettings, isClock } from '../src/clock.ts'
 
 /** Server-only snapshot. The transport supplies hashed seat tokens and server time. */
 export type Match = Omit<LiveView, 'side' | 'hash' | 'turn'> & {
@@ -25,12 +26,6 @@ export type Match = Omit<LiveView, 'side' | 'hash' | 'turn'> & {
   moves: Move[]
 }
 
-const clocks: Record<Clock, { start: number; increment: number }> = {
-  none: { start: 0, increment: 0 },
-  '3+2': { start: 180_000, increment: 2_000 },
-  '5+0': { start: 300_000, increment: 0 },
-  '10+0': { start: 600_000, increment: 0 },
-}
 const maxPlies = 1024 // The replay format caps the length of a single round.
 
 // JSON at the boundary is untyped. Reject extra fields and inherited keys
@@ -57,8 +52,7 @@ export function validOptions(value: unknown): value is GameOptions {
     ['once', 'pawn', 'plain'].includes(value.variant) &&
     typeof value.color === 'string' &&
     ['w', 'b', 'random'].includes(value.color) &&
-    typeof value.clock === 'string' &&
-    Object.hasOwn(clocks, value.clock)
+    isClock(value.clock)
   )
 }
 
@@ -109,7 +103,7 @@ function timestamp(now: number, minimum = 0): number {
 }
 
 function freshTime(clock: Clock) {
-  const { start } = clocks[clock]
+  const { start } = clockSettings(clock)
   return { w: start, b: start }
 }
 
@@ -142,6 +136,7 @@ export function restoreMatch(match: Match): Match {
     match.rev < 1 ||
     !Number.isSafeInteger(match.round) ||
     match.round < 1 ||
+    !fields(remaining, 'w', 'b') ||
     ![match.asOf, remaining.w, remaining.b].every((n) => Number.isSafeInteger(n) && n >= 0) ||
     !Array.isArray(moves) ||
     moves.length > maxPlies ||
@@ -255,7 +250,7 @@ function move(m: Match, side: Color, input: Move, now: number): Match {
   const moves = [...m.moves, chosen]
   const reason = outcome(position) ?? (moves.length >= maxPlies ? 'limit' : null)
   const { remaining, asOf } = sample(m, now)
-  remaining[side] += clocks[m.clock].increment
+  remaining[side] += clockSettings(m.clock).increment
   return {
     ...m,
     rev: m.rev + 1,

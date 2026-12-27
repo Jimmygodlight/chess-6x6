@@ -192,6 +192,29 @@ test('an expired clock is persisted before a late move can affect the board', as
   assert.deepEqual(decodeReplay(result.hash)?.moves, [])
 })
 
+test('only creation can select the clock, and a zero increment never refunds time', async (t) => {
+  const { db } = setup(t)
+  let now = 1_000
+  t.mock.method(Date, 'now', () => now)
+  const { id } = await send(db, { ...create, options: { ...options, clock: '1+0' } })
+  const join = { type: 'join', id, token: guest }
+  now += 90_000
+  assert.equal((await handleRoom(request({ ...join, clock: 'none' }), db)).status, 400)
+  const joined = await send(db, join)
+  assert.equal(joined.clock, '1+0')
+  assert.deepEqual(joined.remaining, { w: 60_000, b: 60_000 })
+  now += 2_000
+  const turn = { type: 'act', id, token: host, rev: joined.rev }
+  const changed = { ...turn, action: { ...move, clock: '60+30' } }
+  assert.equal((await handleRoom(request(changed), db)).status, 400)
+  const moved = await send(db, { ...turn, action: move })
+  assert.deepEqual(moved.remaining, { w: 58_000, b: 60_000 })
+  now += 60_000
+  const ended = await send(db, { type: 'read', id, token: guest })
+  assert.deepEqual(ended.result, { winner: 'w', reason: 'timeout' })
+  assert.deepEqual(ended.remaining, { w: 58_000, b: 0 })
+})
+
 test('inactivity expires rooms after seven days even with polling, then creation prunes them', async (t) => {
   const { db, sql } = setup(t)
   let now = 1000
@@ -217,13 +240,15 @@ test('storage errors never expose internal details', async (t) => {
   assert.doesNotMatch(await response.text(), /sqlite|table|matches/i)
 })
 
-test('a stored game with inconsistent seat or board metadata cannot be acknowledged or overwritten', async (t) => {
+test('inconsistent stored seats, clocks and board metadata cannot be acknowledged or overwritten', async (t) => {
   const { db, sql } = setup(t)
   const { id } = await send(db, create)
   const state = JSON.parse(String(sql.prepare('SELECT state FROM matches').get()?.state))
   for (const broken of [
     { ...state, players: { w: null, b: null } },
     { ...state, players: { w: state.players.w, b: state.players.w } },
+    { ...state, clock: '7+31' },
+    { ...state, remaining: { ...state.remaining, extra: guest } },
     { ...state, setup: 'old' },
     { ...state, position: { ...state.position, turn: 'b' } },
     { ...state, position: { ...state.position, history: [] } },

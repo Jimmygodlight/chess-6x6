@@ -58,7 +58,13 @@ test('room creation checks all game settings without trusting JSON types', () =>
     { variant: ['once'] },
     { color: 'black' },
     { color: undefined },
-    { clock: '1+0' },
+    { clock: '0+0' },
+    { clock: '61+0' },
+    { clock: '10+31' },
+    { clock: '03+2' },
+    { clock: '3+2 ' },
+    { clock: { start: 180_000, increment: 2_000 } },
+    { clock: '3+2', increment: 30 },
     { clock: 'constructor' },
     { clock: '__proto__' },
     { clock: ['3+2'] },
@@ -249,6 +255,50 @@ test('a clock advances only on the active turn, settles draw actions and gives i
   assert.deepEqual(view(r, host, 4_500).remaining, { w: 180_700, b: 179_000 })
   assert.deepEqual(view(r, guest, 1_000).remaining, r.remaining)
   assert.equal(view(r, guest, 1_000).asOf, r.asOf)
+})
+
+test('a custom clock starts on join, survives storage, and resets on rematch', () => {
+  const pending = waiting({ clock: '7+8', color: 'b' })
+  const start = 9_000_000
+  const full = { w: 420_000, b: 420_000 }
+  assert.deepEqual(view(pending, host, start).remaining, full)
+  const joined = joinMatch(pending, guest, start)
+  assert.deepEqual(joined.remaining, full)
+  const moved = submit(joined, guest, { type: 'move', move: find(joined, 'd2d4') }, start + 2_500)
+  assert.deepEqual(moved.remaining, { w: 425_500, b: 420_000 })
+  const saved = restoreMatch(JSON.parse(JSON.stringify(moved)))
+  assert.deepEqual(view(saved, host, start + 5_000).remaining, { w: 425_500, b: 417_500 })
+  assert.deepEqual(view(saved, visitor, start + 5_000).remaining, full)
+  const flagged = tick(saved, moved.asOf + 420_000)
+  assert.deepEqual(flagged.result, { winner: 'w', reason: 'timeout' })
+  const offered = submit(flagged, host, { type: 'rematch' })
+  const again = submit(offered, guest, { type: 'rematch' }, offered.asOf + 10_000)
+  assert.equal(again.clock, '7+8')
+  assert.deepEqual(again.remaining, full)
+  assert.deepEqual(view(again, host, again.asOf + 1_000).remaining, { w: 419_000, b: 420_000 })
+})
+
+test('invitation, join and stored clocks must be valid and the game cannot switch clocks', () => {
+  const id = '2'.repeat(32)
+  const options = { ...defaults, clock: '60+30' } as const
+  const pending = createMatch(id, host, options, 100)
+  const create = { type: 'create', token: host, options } as const
+  const invitation = view(pending, host, 100)
+  assert.deepEqual(roomView(invitation, create), invitation)
+  assert.throws(() => roomView({ ...invitation, clock: '60+29' }, create), error(502))
+  const read = { type: 'read', id, token: guest } as const
+  const preview = roomView(view(pending, guest, 150), read)
+  assert.equal(preview.clock, '60+30')
+  const join = { type: 'join', id, token: guest } as const
+  const playing = joinMatch(pending, guest, 200)
+  const joined = view(playing, guest, 200)
+  assert.deepEqual(roomView(joined, join, preview), joined)
+  assert.throws(() => roomView({ ...joined, clock: '60+29' }, join, preview), error(502))
+  assert.throws(() => roomView({ ...joined, clock: '60+29' }, read, joined), error(502))
+  for (const clock of ['61+30', '60+31', '60+030', '60+30\n', '__proto__', ['60+30']]) {
+    assert.throws(() => roomView({ ...joined, clock }, read), error(502))
+    assert.throws(() => restoreMatch({ ...playing, clock } as Match), /Inconsistent stored game/)
+  }
 })
 
 test('flag fall against a bare king draws and the client verifies the timeout position', () => {

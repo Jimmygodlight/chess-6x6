@@ -1,6 +1,7 @@
 import { RoomError, type LiveView, type RoomRequest } from './protocol.ts'
 import { decodeReplay } from './replay.ts'
 import { applyLegal, colorOf, initial } from './engine.ts'
+import { isClock } from './clock.ts'
 
 export const roomKey = /^[0-9a-f]{32}$/
 
@@ -108,7 +109,8 @@ export function roomView(data: unknown, request: RoomRequest, previous?: LiveVie
       (choice(setup, 'standard', 'old') || (size === 8 && integer(setup) && setup < 960)) &&
       choice(variant, 'once', 'plain', 'pawn') &&
       choice(host, 'w', 'b') &&
-      choice(clock, 'none', '3+2', '5+0', '10+0') &&
+      isClock(clock) &&
+      (!previous || clock === previous.clock) &&
       choice(side, 'w', 'b', null) &&
       choice(turn, 'w', 'b') &&
       integer(asOf) &&
@@ -180,7 +182,6 @@ export function roomView(data: unknown, request: RoomRequest, previous?: LiveVie
       requireValid(
         size === previous.size &&
           variant === previous.variant &&
-          clock === previous.clock &&
           rounds >= 0 &&
           rounds <= rev - previous.rev &&
           (side !== previous.side) === swapped &&

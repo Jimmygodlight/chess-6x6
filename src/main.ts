@@ -3,9 +3,11 @@ import { premoveOptions, resolvePremove } from './premove.ts'
 import { setupAnnotations } from './annotations.ts'
 import { Online, lastRoom, temporarySeat } from './online.ts'
 import { RoomError, type Action, type Clock, type LiveView } from './protocol.ts'
+import { clockSettings, isClock, MAX_INCREMENT, MAX_MINUTES } from './clock.ts'
+import { clockDescription, clockName, timeLeft, timePresets } from './clock-display.ts'
 import { setupApp, appControls, installApp } from './install.ts'
 import { unlockSound, playSound, silence } from './sound.ts'
-import { motionAllowed, presentMove } from './effects.ts'
+import { motionAllowed, presentMove, syncMatePose } from './effects.ts'
 import logo from './mark.svg'
 import horse from './knight.svg'
 import { icon, avatar, emptyHistory, type Icon } from './art.ts'
@@ -70,14 +72,10 @@ let sampledAt = 0
 let connection: 'online' | 'connecting' | 'offline' | 'expired' = 'connecting'
 let sending = false
 let inviteSetup = false
-let pickedClock: Clock = 'none'
+let pickedClock: Clock | 'custom' = 'none'
+let customClock: Clock = '10+5'
+const selectedClock = (): Clock => pickedClock === 'custom' ? customClock : pickedClock
 let draggedMove = false
-const clockNames: Record<Clock, string> = {
-  none: 'Untimed',
-  '3+2': '3 + 2',
-  '5+0': '5 min',
-  '10+0': '10 min',
-}
 const playingOnline = () => mode === 'online' && room?.phase === 'playing'
 const yourMove = () =>
   playingOnline() && room?.side === room?.turn && connection === 'online' && !sending
@@ -561,6 +559,7 @@ function paintBoard() {
       button.innerHTML = html
     }
   }
+  syncMatePose(p, prefs, board)
   if (focus !== undefined) {
     const target = squareEl(focus)
     if (target !== document.activeElement) target.focus({ preventScroll: true })
@@ -708,7 +707,7 @@ function actions() {
       `<div class="utility">${textBtn('draw', offered ? 'Sent' : 'Draw', 'Handshake', !!room.drawOffer)}${flip}${textBtn('resign', 'Resign', 'Flag')}</div>` +
       (reviewing()
         ? primary('last', 'Back to live', 'ArrowRight')
-        : `<button class="room-summary" data-act="roomInfo">${icon('UsersRound', 19)}<span>${dimensions(room.size)} · ${clockNames[room.clock]}</span>${icon('ChevronDown', 16)}</button>`)
+        : `<button class="room-summary" data-act="roomInfo">${icon('UsersRound', 19)}<span>${dimensions(room.size)} · ${clockName(room.clock)}</span>${icon('ChevronDown', 16)}</button>`)
     )
   }
   if (mode === 'puzzle')
@@ -1017,10 +1016,13 @@ board.addEventListener('keydown', (e) => {
 })
 function openDialog(title: string, body: string) {
   clearTimeout(resultTimer)
+  const scroll = dialog.open ? dialog.querySelector('.invite-options')?.scrollTop : 0
   const before = dialog.contains(document.activeElement) ? (document.activeElement as HTMLElement) : null
   dialog.innerHTML = `<div class="modal"><div class="titleline"><h2 id="title" tabindex="-1"></h2>${btn('close', 'Close', 'X')}</div>${body}</div>`
   el('#title').textContent = title
   if (!dialog.open) dialog.showModal()
+  const options = dialog.querySelector('.invite-options')
+  if (options && scroll) options.scrollTop = scroll
   const replacement = before?.dataset.option
     ? dialog.querySelector<HTMLElement>(
         '[data-option="' + before.dataset.option + '"][data-val="' + before.dataset.val + '"]',
@@ -1076,10 +1078,30 @@ function sizePicker() {
     )
     .join('')}</div>`
 }
+function clockPicker() {
+  const { start, increment } = clockSettings(customClock)
+  const options = (min: number, max: number, value: number) =>
+    Array.from({ length: max - min + 1 }, (_, index) => {
+      const n = min + index
+      return `<option value="${n}" ${n === value ? 'selected' : ''}>${n}</option>`
+    }).join('')
+  const buttons = [...timePresets, 'custom' as const].map((key) =>
+    `<button data-option="clock" data-val="${key}" aria-pressed="${key === pickedClock}">${key === 'custom' ? 'Custom' : clockName(key)}</button>`,
+  )
+  return `<h3 id="clock-label">${icon('Clock3', 16)} Time control</h3>
+    <div class="choice time-presets" role="group" aria-labelledby="clock-label">${buttons.join('')}</div>
+    ${pickedClock === 'custom' ? `<div class="time-custom">
+      <label>Minutes each<select id="clock-minutes">${options(1, MAX_MINUTES, start / 60_000)}</select></label>
+      <label>Extra sec per move<select id="clock-increment">${options(0, MAX_INCREMENT, increment / 1000)}</select></label>
+    </div>` : ''}
+    <p class="desc" id="time-description" role="status">${clockDescription(selectedClock())}</p>`
+}
+
 function newDialog() {
   openDialog(
     inviteSetup ? 'Play a friend' : 'New game',
     `
+    ${inviteSetup ? '<div class="invite-options">' : ''}
     ${inviteSetup && lastRoom() ? `<button class="resume" data-act="resume">${icon('History', 17)} Reopen last online game ${icon('ArrowRight', 16)}</button>` : ''}
     ${sizePicker()}
     ${
@@ -1088,6 +1110,7 @@ function newDialog() {
     ${layout === '960' ? '<p class="desc">Both sides get the same random back rank. To castle, move your king onto your rook.</p>' : ''}`
         : ''
     }
+    ${inviteSetup ? clockPicker() : ''}
     <label for="variant">Rules</label>
     <select id="variant">${Object.entries({ ...names, plain: plainNames[pickedSize] })
       .map(([n, name]) => `<option value="${n}" ${variant === n ? 'selected' : ''}>${name}</option>`)
@@ -1096,9 +1119,8 @@ function newDialog() {
     ${
       inviteSetup
         ? `
-    <h3>Time per player</h3>${choose('clock', clockNames, pickedClock)}
-    <p class="desc">${pickedClock === '3+2' ? '3 minutes each, plus 2 seconds for every move.' : pickedClock === 'none' ? 'Play at your own pace. Your link expires after 7 days of inactivity.' : 'The clock starts when your friend joins.'}</p>
     <h3>Play as</h3>${choose('color', { w: '<i class="disc white-disc"></i>White', random: icon('Dices', 17) + 'Random', b: '<i class="disc black-disc"></i>Black' }, pickedColor)}
+    </div>
     ${primary('createInvite', 'Create game link', 'Link2')}`
         : `
     <h3>Opponent</h3>
@@ -1118,6 +1140,16 @@ function newDialog() {
 }
 dialog.addEventListener('change', (e) => {
   const input = e.target as HTMLSelectElement
+  if (input.id === 'clock-minutes' || input.id === 'clock-increment') {
+    const minutes = dialog.querySelector<HTMLSelectElement>('#clock-minutes')!
+    const increment = dialog.querySelector<HTMLSelectElement>('#clock-increment')!
+    const clock = minutes.value + '+' + increment.value
+    if (isClock(clock)) {
+      customClock = clock
+      el('#time-description').textContent = clockDescription(clock)
+    } else newDialog()
+    return
+  }
   if (input.id === 'variant') {
     variant = input.value as Variant
     newDialog()
@@ -1351,17 +1383,19 @@ function paintClocks() {
   window.clearTimeout(clockTimer)
   if (document.hidden) return
   if (mode !== 'online' || !room || room.clock === 'none') return
-  if (room.phase === 'playing' && connection !== 'expired')
-    clockTimer = window.setTimeout(paintClocks, 250)
+  const elapsed = performance.now() - sampledAt
+  if (room.phase === 'playing' && connection !== 'expired') {
+    const left = room.remaining[room.turn] - elapsed
+    if (left > 0) clockTimer = window.setTimeout(paintClocks, left <= 10_000 ? 100 : 250)
+  }
   for (const el of document.querySelectorAll<HTMLElement>('[data-clock]')) {
     const side = el.dataset.clock as Color
     const active = room.phase === 'playing' && room.turn === side
-    const left = Math.max(0, room.remaining[side] - (active ? performance.now() - sampledAt : 0))
-    const seconds = Math.ceil(left / 1000)
-    const value = Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0')
+    const left = room.remaining[side] - (active ? elapsed : 0)
+    const value = timeLeft(left)
     if (el.textContent !== value) el.textContent = value
     el.classList.toggle('ticking', active)
-    el.classList.toggle('urgent', active && seconds <= 20)
+    el.classList.toggle('urgent', active && left <= 20_000)
   }
 }
 
@@ -1403,7 +1437,7 @@ function disconnect() {
 }
 
 function roomDetails(r: LiveView, side: Color) {
-  return `<div class="room-details"><span><i class="disc ${side === 'w' ? 'white' : 'black'}-disc"></i>${colors[side]}</span><span><i class="size-grid" data-squares="${r.size}"></i>${dimensions(r.size)}</span>${typeof r.setup === 'number' ? '<span>Chess960 #' + r.setup + '</span>' : ''}<span>${icon('Clock3', 16)}${clockNames[r.clock]}</span></div>`
+  return `<div class="room-details"><span><i class="disc ${side === 'w' ? 'white' : 'black'}-disc"></i>${colors[side]}</span><span><i class="size-grid" data-squares="${r.size}"></i>${dimensions(r.size)}</span>${typeof r.setup === 'number' ? '<span>Chess960 #' + r.setup + '</span>' : ''}<span>${icon('Clock3', 16)}${clockName(r.clock)}</span></div>`
 }
 
 function inviteDialog() {
@@ -1445,7 +1479,7 @@ function showGuest(r: LiveView) {
     <p>You’ve been invited to play <b>${rulesName(r.variant, r.size)}</b>. You’ll play ${colors[side]}.</p>
     ${roomDetails(r, side)}
     <p class="desc">${r.variant === 'once' ? (r.setup === 'old' ? 'A rook, bishop or queen may jump like a knight to an empty square once per side.' : 'Each player may move or capture like a knight once with a rook, bishop or queen.') : r.variant === 'pawn' ? 'After losing a pawn, you can jump on your next turn only.' : 'No special power. Pieces move and capture normally.'}</p>
-    <p class="desc">${r.clock === 'none' ? 'No time limit. Return using the same browser.' : r.clock === '3+2' ? '3 minutes each, plus 2 seconds per move. Clocks start when you join.' : 'The clock starts as soon as you join.'}</p>
+    <p class="desc">${clockDescription(r.clock, true)}</p>
     ${primary('join', 'Join game', 'Swords')}`,
   )
 }
@@ -1543,7 +1577,7 @@ async function connect(id?: string) {
     setup: pickedSize === 8 ? layout : ('standard' as const),
     size: pickedSize,
     color: pickedColor,
-    clock: pickedClock,
+    clock: selectedClock(),
   }
   disconnect()
   if (id) history.replaceState(null, '', '#room=' + id)
@@ -1952,7 +1986,7 @@ document.addEventListener('click', (event) => {
     chooseMoveOnBoard(promotion[Number(promote)])
   }
   if (option && val) {
-    if (option === 'clock') pickedClock = val as Clock
+    if (option === 'clock' && (isClock(val) || val === 'custom')) pickedClock = val
     if (option === 'layout') layout = val === '960' ? '960' : 'standard'
     if (option === 'size') pickedSize = boardSizes.find((size) => String(size) === val) ?? pickedSize
     if (option === 'opponent') opponent = val as 'local' | 'bot'
@@ -1969,7 +2003,11 @@ document.addEventListener('click', (event) => {
       persistGame(current)
       close()
       render()
-    } else newDialog()
+    } else {
+      newDialog()
+      if (option === 'clock' && val === 'custom')
+        el('#time-description').scrollIntoView({ block: 'nearest' })
+    }
   }
   if (pref === 'sound') {
     changeSound()

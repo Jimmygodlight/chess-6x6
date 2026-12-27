@@ -21,6 +21,22 @@ export function motionAllowed(prefs: Preferences) {
   )
 }
 
+// A finished animation with forwards fill still transforms a reused king SVG.
+// Keep that pose only while its mating position is on the board.
+let matePose: { position: Position; animation: Animation } | undefined
+
+export function syncMatePose(position: Position, prefs: Preferences, board: HTMLElement) {
+  if (!matePose) return
+  if (matePose.position !== position || !motionAllowed(prefs)) {
+    matePose.animation.cancel()
+    matePose = undefined
+    return
+  }
+  // Flipping the board or changing coordinates can replace the SVG mid-fall.
+  const effect = matePose.animation.effect as KeyframeEffect
+  if (!effect.target?.isConnected) effect.target = board.querySelector('.sq.check > .man')
+}
+
 // Temporary animation elements live inside a square. Rendering a different
 // position immediately discards them, including during rapid replay scrubbing.
 function effect(
@@ -206,12 +222,13 @@ export function presentMove(
           { transform: 'translateX(5%)' },
           { transform: 'translateX(0)' },
         ]
-    royal.animate(motion, {
+    const animation = royal.animate(motion, {
       delay: travel + 32,
       duration: mate ? 500 : 205,
       fill: mate ? 'forwards' : 'none',
       easing: 'ease-in-out',
     })
+    if (mate) matePose = { position: after, animation }
     effect(
       king,
       'alarm',

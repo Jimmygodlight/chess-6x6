@@ -67,6 +67,9 @@ try {
       phase = 'online invitation'
       const guest = await create(390)
       await act(p, 'online')
+      await p.locator('[data-option=clock][data-val=custom]').click()
+      await p.selectOption('#clock-minutes', '12')
+      await p.selectOption('#clock-increment', '6')
       await p.locator('[data-option=color][data-val=w]').click()
       await p.locator('[data-act=createInvite]').evaluate((b) => {
         b.click()
@@ -74,6 +77,7 @@ try {
       })
       const invite = await p.locator('#link').inputValue()
       await guest.goto(invite)
+      assert.match(await guest.innerText('.room-details'), /12 \+ 6/)
       await guest.locator('[data-act=join]').evaluate((b) => {
         b.click()
         b.click()
@@ -86,13 +90,15 @@ try {
       await guest.reload()
       await guest.locator('[data-act=roomInfo]').waitFor()
       assert.equal(await guest.locator('.move').count(), 1)
+      assert.match(await guest.innerText('.room-summary'), /12 \+ 6/)
+      await guest.locator('[data-clock=b].ticking').waitFor()
       assert.equal(await guest.locator('.sq').first().getAttribute('data-sq'), '63')
       assert.ok(await guest.evaluate(() => document.documentElement.scrollWidth <= innerWidth))
       assert.deepEqual(problems, [])
       console.log(
         engine.name(),
         browser.version(),
-        'passed bot, undo, rapid inputs, Chess960, replay, puzzles, two seats, move sync and reload',
+        'passed bot, undo, rapid inputs, Chess960, replay, puzzles, custom clock, two seats, move sync and reload',
       )
     } catch (error) {
       console.error(

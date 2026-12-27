@@ -52,7 +52,7 @@ for (const setting of [
   'PRODUCT_BUNDLE_IDENTIFIER = com.jimmygodlight.rankshiftchess;',
   'MARKETING_VERSION = ' + packageInfo.version + ';',
   'INFOPLIST_FILE = Rankshift/Info.plist;',
-  'CURRENT_PROJECT_VERSION = 4;',
+  'CURRENT_PROJECT_VERSION = 5;',
 ])
   requireMatch(structure.split(setting).length === 3, 'Check iOS target settings')
 requireMatch(

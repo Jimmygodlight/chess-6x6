@@ -1,6 +1,7 @@
 import type { BoardSize, Setup, Color, Variant, Move, Result } from './engine.ts'
+import type { Clock } from './clock.ts'
 
-export type Clock = 'none' | '3+2' | '5+0' | '10+0'
+export type { Clock }
 export type GameOptions = {
   setup?: 'standard' | '960'
   size: BoardSize

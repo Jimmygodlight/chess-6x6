@@ -29,8 +29,8 @@ function move(game, from, to, jump = false) {
   return { type: 'act', id: game.id, rev: game.rev, action: { type: 'move', move: { from, to, jump } } }
 }
 
-async function create(db, setup) {
-  const options = { size: 8, variant: 'once', clock: 'none', color: 'w', setup }
+async function create(db, setup, clock = 'none') {
+  const options = { size: 8, variant: 'once', clock, color: 'w', setup }
   const { id } = await request(db, white, { type: 'create', options })
   return request(db, black, { type: 'join', id })
 }
@@ -50,7 +50,7 @@ try {
   const checkpoint = await request(live, black, move(first, 12, 28)) // e7 to e5
   assert.match(checkpoint.hash, /^#4o8s\./)
   assert.equal(decodeReplay(checkpoint.hash)?.moves.length, 2)
-  const random = await create(live, '960')
+  const random = await create(live, '960', '7+4')
   assert.match(random.hash, /^#4o8r[0-9]{3}\./)
   const file = join(directory, 'checkpoint.sqlite')
   await backup(source, file)
@@ -79,6 +79,9 @@ try {
   const other = await request(recovered, black, { type: 'read', id: random.id })
   assert.equal(other.hash, random.hash)
   assert.equal(other.setup, random.setup)
+  assert.equal(other.clock, '7+4')
+  assert.equal(other.remaining.b, 420_000)
+  assert.ok(other.remaining.w > 0 && other.remaining.w <= random.remaining.w)
   assert.equal((await request(recovered, player(), read)).hash, '')
   // Actions from a newer revision cannot be applied out of sequence.
   await request(recovered, black, blackAction, 409)
