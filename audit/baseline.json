@@ -1,0 +1,129 @@
+{
+  "version": "0.3.0",
+  "chromium": "156.0.8078.79",
+  "assetBytes": 406137,
+  "assetGzipBytes": 230534,
+  "jsBytes": 309699,
+  "workerBytes": 1087177,
+  "desktop": {
+    "rows": [
+      {
+        "lcp": 700,
+        "cls": 0.0002584420322643267,
+        "load": 600.9,
+        "maxInteraction": 632,
+        "requests": 6,
+        "flipMs": 13.587,
+        "heapBytes": 2695480
+      },
+      {
+        "lcp": 352,
+        "cls": 0.00022150904225688516,
+        "load": 341.9,
+        "maxInteraction": 208,
+        "requests": 6,
+        "flipMs": 19.242,
+        "heapBytes": 2695656
+      },
+      {
+        "lcp": 516,
+        "cls": 0.00022150904225688516,
+        "load": 511.7,
+        "maxInteraction": 264,
+        "requests": 6,
+        "flipMs": 16.217,
+        "heapBytes": 2695652
+      },
+      {
+        "lcp": 440,
+        "cls": 0.0002584420322643267,
+        "load": 361,
+        "maxInteraction": 168,
+        "requests": 6,
+        "flipMs": 18.829,
+        "heapBytes": 2695480
+      },
+      {
+        "lcp": 580,
+        "cls": 0.0002216213572603746,
+        "load": 540.8,
+        "maxInteraction": 136,
+        "requests": 6,
+        "flipMs": 16.879,
+        "heapBytes": 2695480
+      }
+    ],
+    "p75": {
+      "lcp": 580,
+      "cls": 0,
+      "load": 540.8,
+      "maxInteraction": 264,
+      "requests": 6,
+      "flipMs": 18.829,
+      "heapBytes": 2695652
+    }
+  },
+  "phone": {
+    "rows": [
+      {
+        "lcp": 324,
+        "cls": 0.00002797123605684842,
+        "load": 290.5,
+        "maxInteraction": 216,
+        "requests": 6,
+        "flipMs": 23.442,
+        "heapBytes": 2722752
+      },
+      {
+        "lcp": 396,
+        "cls": 0.000026645676106352172,
+        "load": 360.3,
+        "maxInteraction": 128,
+        "requests": 6,
+        "flipMs": 18.6,
+        "heapBytes": 2722932
+      },
+      {
+        "lcp": 536,
+        "cls": 0.000026645676106352172,
+        "load": 545.4,
+        "maxInteraction": 208,
+        "requests": 6,
+        "flipMs": 20.237,
+        "heapBytes": 2722768
+      },
+      {
+        "lcp": 664,
+        "cls": 0.000026645676106352172,
+        "load": 647.7,
+        "maxInteraction": 104,
+        "requests": 6,
+        "flipMs": 20.213,
+        "heapBytes": 2722932
+      },
+      {
+        "lcp": 488,
+        "cls": 0.00002797123605684842,
+        "load": 374.2,
+        "maxInteraction": 144,
+        "requests": 6,
+        "flipMs": 29.538,
+        "heapBytes": 2722908
+      }
+    ],
+    "p75": {
+      "lcp": 536,
+      "cls": 0,
+      "load": 545.4,
+      "maxInteraction": 208,
+      "requests": 6,
+      "flipMs": 23.442,
+      "heapBytes": 2722932
+    }
+  },
+  "api": {
+    "create": 61.344,
+    "readP50": 3.824,
+    "readP95": 8.856
+  }
+}

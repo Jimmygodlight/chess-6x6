@@ -1,0 +1,75 @@
+--- a/pages/_headers
++++ b/pages/_headers
+@@ -1,4 +1,4 @@
+ /*
+-  Content-Security-Policy: default-src 'none'; base-uri 'none'; object-src 'none'; form-action 'none'; frame-ancestors 'self'; script-src 'self'; script-src-attr 'none'; style-src 'self'; style-src-attr 'none'; connect-src 'self'; worker-src 'self' blob:; font-src 'self'; img-src 'self' data:; media-src 'self' data:; manifest-src 'self'
++  Content-Security-Policy: default-src 'none'; base-uri 'none'; object-src 'none'; form-action 'none'; frame-ancestors 'self' https://chatgpt.com; script-src 'self'; script-src-attr 'none'; style-src 'self'; style-src-attr 'none'; connect-src 'self'; worker-src 'self' blob:; font-src 'self'; img-src 'self' data:; media-src 'self' data:; manifest-src 'self'
+   X-Content-Type-Options: nosniff
+   X-Frame-Options: SAMEORIGIN
+--- a/server/headers.ts
++++ b/server/headers.ts
+@@ -1,4 +1,4 @@
+ // Shared by the Cloudflare Worker, Pages build and loopback test server.
+-// The app runs directly on its own origin. The
++// The hosted game runs directly or in a first-party ChatGPT frame. The
+ // inline bot is constructed locally from the release bundle as a Blob.
+ export const securityHeaders = Object.freeze({
+@@ -8,5 +8,5 @@
+     "object-src 'none'",
+     "form-action 'none'",
+-    "frame-ancestors 'self'",
++    "frame-ancestors 'self' https://chatgpt.com",
+     "script-src 'self'",
+     "script-src-attr 'none'",
+--- a/test/release.test.mjs
++++ b/test/release.test.mjs
+@@ -41,5 +41,5 @@
+     "object-src 'none'",
+     "form-action 'none'",
+-    "frame-ancestors 'self'",
++    "frame-ancestors 'self' https://chatgpt.com",
+   ]) {
+     assert.ok(csp.split('; ').includes(directive))
+--- a/test/service-worker.test.ts
++++ b/test/service-worker.test.ts
+@@ -49,5 +49,5 @@
+     caches: {
+       open: async () => cache,
+-      keys: async () => ['rankshift-chess-0000000000000000', 'rankshift-chess-other', 'unrelated'],
++      keys: async () => ['rankshift-chess-0000000000000000', 'one-knight-only-abcdef0123456789', 'one-knight-only-other','rankshift-chess-other', 'unrelated'],
+       delete: async (key: string) => deleted.push(key),
+     },
+@@ -95,5 +95,5 @@
+   }
+   await dispatch('activate')
+-  assert.deepEqual(deleted, ['rankshift-chess-0000000000000000'])
++  assert.deepEqual(deleted, ['rankshift-chess-0000000000000000', 'one-knight-only-abcdef0123456789'])
+ })
+
+--- a/tools/service-worker.js
++++ b/tools/service-worker.js
+@@ -35,5 +35,5 @@
+     (async () => {
+       const old = (await caches.keys()).filter(
+-        (name) => /^rankshift-chess-[a-f0-9]{16}$/.test(name) && name !== version,
++        (name) => /^(?:rankshift-chess|one-knight-only)-[a-f0-9]{16}$/.test(name) && name !== version,
+       )
+       await Promise.all(old.map((name) => caches.delete(name)))
+--- a/tools/worker.mjs
++++ b/tools/worker.mjs
+@@ -24,5 +24,5 @@
+ const out = 'worker-dist'
+ const build = await rolldown({ input: 'server/worker.ts' })
+-const { output } = await build.generate({ format: 'es', minify: false })
++const { output } = await build.generate({ format: 'es', minify: true })
+ await build.close()
+ if (output.length !== 1) throw Error('Expected a single, self-contained worker.')
+--- a/vercel.json
++++ b/vercel.json
+@@ -19,5 +19,5 @@
+         {
+           "key": "Content-Security-Policy",
+-          "value": "default-src 'none'; base-uri 'none'; object-src 'none'; form-action 'none'; frame-ancestors 'self'; script-src 'self'; script-src-attr 'none'; style-src 'self'; style-src-attr 'none'; connect-src 'self'; worker-src 'self' blob:; font-src 'self'; img-src 'self' data:; media-src 'self' data:; manifest-src 'self'"
++          "value": "default-src 'none'; base-uri 'none'; object-src 'none'; form-action 'none'; frame-ancestors 'self' https://chatgpt.com; script-src 'self'; script-src-attr 'none'; style-src 'self'; style-src-attr 'none'; connect-src 'self'; worker-src 'self' blob:; font-src 'self'; img-src 'self' data:; media-src 'self' data:; manifest-src 'self'"
+         },
+         {

@@ -1,0 +1,14 @@
+# Changelog
+
+## 0.3.1 · Web, offline and iOS build 2
+
+- Fixed en passant premove paths, special power restrictions in legacy games, impossible castling suggestions, stale resignations and bare-king timeouts. Preserved all replay generations.
+- Added bot recovery, actionable storage warnings, cross-tab local save checks and replay navigation. Updated accessible board labels, focus behavior, color contrast, small targets and invite layout.
+- Bounded stalled room requests, validated stored state and live transitions, stopped unnecessary polling of full rooms, recovered seats across tabs and handled expired links.
+- Separated hosted audio from startup JavaScript. Scoped offline caches, added repair and update guidance and kept embedded offline sound.
+- Added iOS startup and import safeguards and library write checks. Native Apple execution remains pending.
+- Added Chromium interaction, accessibility, responsive, offline and performance runners. Expanded defensive regression coverage. No schema migration.
+
+## 0.3.0
+
+First independent source release with three board sizes, Chess960, online seats, replays, premoves and offline play.

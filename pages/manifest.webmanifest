@@ -1,0 +1,18 @@
+{
+  "id": "./",
+  "name": "Rankshift Chess",
+  "short_name": "Rankshift",
+  "description": "Play 6×6, 7×7 or 8×8 chess with optional knight jumps and Chess960. Play a friend, face the computer or solve the daily puzzle.",
+  "lang": "en",
+  "display": "standalone",
+  "start_url": "./",
+  "scope": "./",
+  "theme_color": "#121217",
+  "background_color": "#121217",
+  "categories": ["games", "entertainment"],
+  "icons": [
+    { "src": "./icons/knight-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "./icons/knight-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "./icons/maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

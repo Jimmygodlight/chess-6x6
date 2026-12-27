@@ -1,0 +1,1026 @@
+{
+  "before": [
+    {
+      "width": 1366,
+      "height": 860,
+      "view": "board",
+      "overflow": 0,
+      "modalOverflow": 0,
+      "smallTargets": [
+        "help"
+      ],
+      "axe": {
+        "label-content-name-mismatch": 7
+      }
+    },
+    {
+      "width": 1366,
+      "height": 860,
+      "view": "setup",
+      "overflow": 0,
+      "modalOverflow": 0,
+      "smallTargets": [],
+      "axe": {}
+    },
+    {
+      "width": 1366,
+      "height": 860,
+      "view": "8x8",
+      "overflow": 0,
+      "modalOverflow": 0,
+      "smallTargets": [
+        "help"
+      ],
+      "axe": {
+        "label-content-name-mismatch": 9
+      }
+    },
+    {
+      "width": 1366,
+      "height": 860,
+      "view": "settings",
+      "overflow": 0,
+      "modalOverflow": 0,
+      "smallTargets": [],
+      "axe": {}
+    },
+    {
+      "width": 1366,
+      "height": 860,
+      "view": "sage",
+      "overflow": 0,
+      "modalOverflow": 0,
+      "smallTargets": [
+        "help"
+      ],
+      "axe": {
+        "label-content-name-mismatch": 9
+      }
+    },
+    {
+      "width": 1366,
+      "height": 860,
+      "view": "clay",
+      "overflow": 0,
+      "modalOverflow": 0,
+      "smallTargets": [
+        "help"
+      ],
+      "axe": {
+        "label-content-name-mismatch": 9
+      }
+    },
+    {
+      "width": 1366,
+      "height": 860,
+      "view": "import",
+      "overflow": 0,
+      "modalOverflow": 0,
+      "smallTargets": [],
+      "axe": {}
+    },
+    {
+      "width": 1366,
+      "height": 860,
+      "view": "help",
+      "overflow": 0,
+      "modalOverflow": 0,
+      "smallTargets": [],
+      "axe": {}
+    },
+    {
+      "width": 1366,
+      "height": 860,
+      "view": "puzzles",
+      "overflow": 0,
+      "modalOverflow": 0,
+      "smallTargets": [
+        "help"
+      ],
+      "axe": {
+        "aria-prohibited-attr": 2,
+        "label-content-name-mismatch": 6
+      }
+    },
+    {
+      "width": 1366,
+      "height": 860,
+      "view": "invite setup",
+      "overflow": 0,
+      "modalOverflow": 0,
+      "smallTargets": [],
+      "axe": {}
+    },
+    {
+      "width": 1366,
+      "height": 860,
+      "view": "waiting",
+      "overflow": 0,
+      "modalOverflow": 0,
+      "smallTargets": [],
+      "axe": {}
+    },
+    {
+      "width": 1366,
+      "height": 860,
+      "view": "timed board",
+      "overflow": 0,
+      "modalOverflow": 0,
+      "smallTargets": [
+        "help"
+      ],
+      "axe": {
+        "label-content-name-mismatch": 8
+      }
+    },
+    {
+      "width": 820,
+      "height": 1024,
+      "view": "board",
+      "overflow": 0,
+      "modalOverflow": 0,
+      "smallTargets": [],
+      "axe": {
+        "label-content-name-mismatch": 7
+      }
+    },
+    {
+      "width": 820,
+      "height": 1024,
+      "view": "setup",
+      "overflow": 0,
+      "modalOverflow": 0,
+      "smallTargets": [],
+      "axe": null
+    },
+    {
+      "width": 820,
+      "height": 1024,
+      "view": "8x8",
+      "overflow": 0,
+      "modalOverflow": 0,
+      "smallTargets": [],
+      "axe": null
+    },
+    {
+      "width": 820,
+      "height": 1024,
+      "view": "settings",
+      "overflow": 0,
+      "modalOverflow": 0,
+      "smallTargets": [],
+      "axe": null
+    },
+    {
+      "width": 820,
+      "height": 1024,
+      "view": "import",
+      "overflow": 0,
+      "modalOverflow": 0,
+      "smallTargets": [],
+      "axe": null
+    },
+    {
+      "width": 820,
+      "height": 1024,
+      "view": "help",
+      "overflow": 0,
+      "modalOverflow": 0,
+      "smallTargets": [],
+      "axe": null
+    },
+    {
+      "width": 820,
+      "height": 1024,
+      "view": "puzzles",
+      "overflow": 0,
+      "modalOverflow": 0,
+      "smallTargets": [],
+      "axe": null
+    },
+    {
+      "width": 820,
+      "height": 1024,
+      "view": "invite setup",
+      "overflow": 0,
+      "modalOverflow": 0,
+      "smallTargets": [],
+      "axe": null
+    },
+    {
+      "width": 820,
+      "height": 1024,
+      "view": "waiting",
+      "overflow": 0,
+      "modalOverflow": 0,
+      "smallTargets": [],
+      "axe": null
+    },
+    {
+      "width": 820,
+      "height": 1024,
+      "view": "timed board",
+      "overflow": 0,
+      "modalOverflow": 0,
+      "smallTargets": [],
+      "axe": null
+    },
+    {
+      "width": 375,
+      "height": 812,
+      "view": "board",
+      "overflow": 0,
+      "modalOverflow": 0,
+      "smallTargets": [
+        "level"
+      ],
+      "axe": {
+        "label-content-name-mismatch": 7
+      }
+    },
+    {
+      "width": 375,
+      "height": 812,
+      "view": "setup",
+      "overflow": 0,
+      "modalOverflow": 0,
+      "smallTargets": [],
+      "axe": {}
+    },
+    {
+      "width": 375,
+      "height": 812,
+      "view": "8x8",
+      "overflow": 0,
+      "modalOverflow": 0,
+      "smallTargets": [],
+      "axe": {
+        "label-content-name-mismatch": 9
+      }
+    },
+    {
+      "width": 375,
+      "height": 812,
+      "view": "settings",
+      "overflow": 0,
+      "modalOverflow": 0,
+      "smallTargets": [],
+      "axe": {}
+    },
+    {
+      "width": 375,
+      "height": 812,
+      "view": "sage",
+      "overflow": 0,
+      "modalOverflow": 0,
+      "smallTargets": [],
+      "axe": {
+        "label-content-name-mismatch": 9
+      }
+    },
+    {
+      "width": 375,
+      "height": 812,
+      "view": "clay",
+      "overflow": 0,
+      "modalOverflow": 0,
+      "smallTargets": [],
+      "axe": {
+        "label-content-name-mismatch": 9
+      }
+    },
+    {
+      "width": 375,
+      "height": 812,
+      "view": "import",
+      "overflow": 0,
+      "modalOverflow": 0,
+      "smallTargets": [],
+      "axe": {}
+    },
+    {
+      "width": 375,
+      "height": 812,
+      "view": "help",
+      "overflow": 0,
+      "modalOverflow": 0,
+      "smallTargets": [],
+      "axe": {}
+    },
+    {
+      "width": 375,
+      "height": 812,
+      "view": "puzzles",
+      "overflow": 0,
+      "modalOverflow": 0,
+      "smallTargets": [],
+      "axe": {
+        "aria-prohibited-attr": 2,
+        "label-content-name-mismatch": 6
+      }
+    },
+    {
+      "width": 375,
+      "height": 812,
+      "view": "invite setup",
+      "overflow": 0,
+      "modalOverflow": 0,
+      "smallTargets": [],
+      "axe": {}
+    },
+    {
+      "width": 375,
+      "height": 812,
+      "view": "waiting",
+      "overflow": 0,
+      "modalOverflow": 0,
+      "smallTargets": [],
+      "axe": {}
+    },
+    {
+      "width": 375,
+      "height": 812,
+      "view": "timed board",
+      "overflow": 0,
+      "modalOverflow": 0,
+      "smallTargets": [],
+      "axe": {
+        "label-content-name-mismatch": 8
+      }
+    },
+    {
+      "width": 320,
+      "height": 568,
+      "view": "board",
+      "overflow": 0,
+      "modalOverflow": 0,
+      "smallTargets": [
+        "level"
+      ],
+      "axe": {
+        "label-content-name-mismatch": 7
+      }
+    },
+    {
+      "width": 320,
+      "height": 568,
+      "view": "setup",
+      "overflow": 0,
+      "modalOverflow": 0,
+      "smallTargets": [],
+      "axe": null
+    },
+    {
+      "width": 320,
+      "height": 568,
+      "view": "8x8",
+      "overflow": 0,
+      "modalOverflow": 0,
+      "smallTargets": [],
+      "axe": null
+    },
+    {
+      "width": 320,
+      "height": 568,
+      "view": "settings",
+      "overflow": 0,
+      "modalOverflow": 0,
+      "smallTargets": [],
+      "axe": null
+    },
+    {
+      "width": 320,
+      "height": 568,
+      "view": "import",
+      "overflow": 0,
+      "modalOverflow": 0,
+      "smallTargets": [],
+      "axe": null
+    },
+    {
+      "width": 320,
+      "height": 568,
+      "view": "help",
+      "overflow": 0,
+      "modalOverflow": 0,
+      "smallTargets": [],
+      "axe": null
+    },
+    {
+      "width": 320,
+      "height": 568,
+      "view": "puzzles",
+      "overflow": 0,
+      "modalOverflow": 0,
+      "smallTargets": [],
+      "axe": null
+    },
+    {
+      "width": 320,
+      "height": 568,
+      "view": "invite setup",
+      "overflow": 0,
+      "modalOverflow": 0,
+      "smallTargets": [],
+      "axe": null
+    },
+    {
+      "width": 320,
+      "height": 568,
+      "view": "waiting",
+      "overflow": 0,
+      "modalOverflow": 27,
+      "smallTargets": [],
+      "axe": null
+    },
+    {
+      "width": 320,
+      "height": 568,
+      "view": "timed board",
+      "overflow": 0,
+      "modalOverflow": 0,
+      "smallTargets": [],
+      "axe": null
+    },
+    {
+      "width": 812,
+      "height": 375,
+      "view": "board",
+      "overflow": 0,
+      "modalOverflow": 0,
+      "smallTargets": [],
+      "axe": {
+        "label-content-name-mismatch": 7
+      }
+    },
+    {
+      "width": 812,
+      "height": 375,
+      "view": "setup",
+      "overflow": 0,
+      "modalOverflow": 0,
+      "smallTargets": [],
+      "axe": null
+    },
+    {
+      "width": 812,
+      "height": 375,
+      "view": "8x8",
+      "overflow": 0,
+      "modalOverflow": 0,
+      "smallTargets": [],
+      "axe": null
+    },
+    {
+      "width": 812,
+      "height": 375,
+      "view": "settings",
+      "overflow": 0,
+      "modalOverflow": 0,
+      "smallTargets": [],
+      "axe": null
+    },
+    {
+      "width": 812,
+      "height": 375,
+      "view": "import",
+      "overflow": 0,
+      "modalOverflow": 0,
+      "smallTargets": [],
+      "axe": null
+    },
+    {
+      "width": 812,
+      "height": 375,
+      "view": "help",
+      "overflow": 0,
+      "modalOverflow": 0,
+      "smallTargets": [],
+      "axe": null
+    },
+    {
+      "width": 812,
+      "height": 375,
+      "view": "puzzles",
+      "overflow": 0,
+      "modalOverflow": 0,
+      "smallTargets": [],
+      "axe": null
+    },
+    {
+      "width": 812,
+      "height": 375,
+      "view": "invite setup",
+      "overflow": 0,
+      "modalOverflow": 0,
+      "smallTargets": [],
+      "axe": null
+    },
+    {
+      "width": 812,
+      "height": 375,
+      "view": "waiting",
+      "overflow": 0,
+      "modalOverflow": 0,
+      "smallTargets": [],
+      "axe": null
+    },
+    {
+      "width": 812,
+      "height": 375,
+      "view": "timed board",
+      "overflow": 0,
+      "modalOverflow": 0,
+      "smallTargets": [],
+      "axe": null
+    }
+  ],
+  "candidate": [
+    {
+      "width": 1366,
+      "height": 860,
+      "view": "board",
+      "overflow": 0,
+      "modalOverflow": 0,
+      "smallTargets": [],
+      "axe": {}
+    },
+    {
+      "width": 1366,
+      "height": 860,
+      "view": "setup",
+      "overflow": 0,
+      "modalOverflow": 0,
+      "smallTargets": [],
+      "axe": {}
+    },
+    {
+      "width": 1366,
+      "height": 860,
+      "view": "8x8",
+      "overflow": 0,
+      "modalOverflow": 0,
+      "smallTargets": [],
+      "axe": {}
+    },
+    {
+      "width": 1366,
+      "height": 860,
+      "view": "settings",
+      "overflow": 0,
+      "modalOverflow": 0,
+      "smallTargets": [],
+      "axe": {}
+    },
+    {
+      "width": 1366,
+      "height": 860,
+      "view": "sage",
+      "overflow": 0,
+      "modalOverflow": 0,
+      "smallTargets": [],
+      "axe": {}
+    },
+    {
+      "width": 1366,
+      "height": 860,
+      "view": "clay",
+      "overflow": 0,
+      "modalOverflow": 0,
+      "smallTargets": [],
+      "axe": {}
+    },
+    {
+      "width": 1366,
+      "height": 860,
+      "view": "import",
+      "overflow": 0,
+      "modalOverflow": 0,
+      "smallTargets": [],
+      "axe": {}
+    },
+    {
+      "width": 1366,
+      "height": 860,
+      "view": "help",
+      "overflow": 0,
+      "modalOverflow": 0,
+      "smallTargets": [],
+      "axe": {}
+    },
+    {
+      "width": 1366,
+      "height": 860,
+      "view": "puzzles",
+      "overflow": 0,
+      "modalOverflow": 0,
+      "smallTargets": [],
+      "axe": {}
+    },
+    {
+      "width": 1366,
+      "height": 860,
+      "view": "invite setup",
+      "overflow": 0,
+      "modalOverflow": 0,
+      "smallTargets": [],
+      "axe": {}
+    },
+    {
+      "width": 1366,
+      "height": 860,
+      "view": "waiting",
+      "overflow": 0,
+      "modalOverflow": 0,
+      "smallTargets": [],
+      "axe": {}
+    },
+    {
+      "width": 1366,
+      "height": 860,
+      "view": "timed board",
+      "overflow": 0,
+      "modalOverflow": 0,
+      "smallTargets": [],
+      "axe": {}
+    },
+    {
+      "width": 820,
+      "height": 1024,
+      "view": "board",
+      "overflow": 0,
+      "modalOverflow": 0,
+      "smallTargets": [],
+      "axe": {}
+    },
+    {
+      "width": 820,
+      "height": 1024,
+      "view": "setup",
+      "overflow": 0,
+      "modalOverflow": 0,
+      "smallTargets": [],
+      "axe": null
+    },
+    {
+      "width": 820,
+      "height": 1024,
+      "view": "8x8",
+      "overflow": 0,
+      "modalOverflow": 0,
+      "smallTargets": [],
+      "axe": null
+    },
+    {
+      "width": 820,
+      "height": 1024,
+      "view": "settings",
+      "overflow": 0,
+      "modalOverflow": 0,
+      "smallTargets": [],
+      "axe": null
+    },
+    {
+      "width": 820,
+      "height": 1024,
+      "view": "import",
+      "overflow": 0,
+      "modalOverflow": 0,
+      "smallTargets": [],
+      "axe": null
+    },
+    {
+      "width": 820,
+      "height": 1024,
+      "view": "help",
+      "overflow": 0,
+      "modalOverflow": 0,
+      "smallTargets": [],
+      "axe": null
+    },
+    {
+      "width": 820,
+      "height": 1024,
+      "view": "puzzles",
+      "overflow": 0,
+      "modalOverflow": 0,
+      "smallTargets": [],
+      "axe": null
+    },
+    {
+      "width": 820,
+      "height": 1024,
+      "view": "invite setup",
+      "overflow": 0,
+      "modalOverflow": 0,
+      "smallTargets": [],
+      "axe": null
+    },
+    {
+      "width": 820,
+      "height": 1024,
+      "view": "waiting",
+      "overflow": 0,
+      "modalOverflow": 0,
+      "smallTargets": [],
+      "axe": null
+    },
+    {
+      "width": 820,
+      "height": 1024,
+      "view": "timed board",
+      "overflow": 0,
+      "modalOverflow": 0,
+      "smallTargets": [],
+      "axe": null
+    },
+    {
+      "width": 375,
+      "height": 812,
+      "view": "board",
+      "overflow": 0,
+      "modalOverflow": 0,
+      "smallTargets": [],
+      "axe": {}
+    },
+    {
+      "width": 375,
+      "height": 812,
+      "view": "setup",
+      "overflow": 0,
+      "modalOverflow": 0,
+      "smallTargets": [],
+      "axe": {}
+    },
+    {
+      "width": 375,
+      "height": 812,
+      "view": "8x8",
+      "overflow": 0,
+      "modalOverflow": 0,
+      "smallTargets": [],
+      "axe": {}
+    },
+    {
+      "width": 375,
+      "height": 812,
+      "view": "settings",
+      "overflow": 0,
+      "modalOverflow": 0,
+      "smallTargets": [],
+      "axe": {}
+    },
+    {
+      "width": 375,
+      "height": 812,
+      "view": "sage",
+      "overflow": 0,
+      "modalOverflow": 0,
+      "smallTargets": [],
+      "axe": {}
+    },
+    {
+      "width": 375,
+      "height": 812,
+      "view": "clay",
+      "overflow": 0,
+      "modalOverflow": 0,
+      "smallTargets": [],
+      "axe": {}
+    },
+    {
+      "width": 375,
+      "height": 812,
+      "view": "import",
+      "overflow": 0,
+      "modalOverflow": 0,
+      "smallTargets": [],
+      "axe": {}
+    },
+    {
+      "width": 375,
+      "height": 812,
+      "view": "help",
+      "overflow": 0,
+      "modalOverflow": 0,
+      "smallTargets": [],
+      "axe": {}
+    },
+    {
+      "width": 375,
+      "height": 812,
+      "view": "puzzles",
+      "overflow": 0,
+      "modalOverflow": 0,
+      "smallTargets": [],
+      "axe": {}
+    },
+    {
+      "width": 375,
+      "height": 812,
+      "view": "invite setup",
+      "overflow": 0,
+      "modalOverflow": 0,
+      "smallTargets": [],
+      "axe": {}
+    },
+    {
+      "width": 375,
+      "height": 812,
+      "view": "waiting",
+      "overflow": 0,
+      "modalOverflow": 0,
+      "smallTargets": [],
+      "axe": {}
+    },
+    {
+      "width": 375,
+      "height": 812,
+      "view": "timed board",
+      "overflow": 0,
+      "modalOverflow": 0,
+      "smallTargets": [],
+      "axe": {}
+    },
+    {
+      "width": 320,
+      "height": 568,
+      "view": "board",
+      "overflow": 0,
+      "modalOverflow": 0,
+      "smallTargets": [],
+      "axe": {}
+    },
+    {
+      "width": 320,
+      "height": 568,
+      "view": "setup",
+      "overflow": 0,
+      "modalOverflow": 0,
+      "smallTargets": [],
+      "axe": null
+    },
+    {
+      "width": 320,
+      "height": 568,
+      "view": "8x8",
+      "overflow": 0,
+      "modalOverflow": 0,
+      "smallTargets": [],
+      "axe": null
+    },
+    {
+      "width": 320,
+      "height": 568,
+      "view": "settings",
+      "overflow": 0,
+      "modalOverflow": 0,
+      "smallTargets": [],
+      "axe": null
+    },
+    {
+      "width": 320,
+      "height": 568,
+      "view": "import",
+      "overflow": 0,
+      "modalOverflow": 0,
+      "smallTargets": [],
+      "axe": null
+    },
+    {
+      "width": 320,
+      "height": 568,
+      "view": "help",
+      "overflow": 0,
+      "modalOverflow": 0,
+      "smallTargets": [],
+      "axe": null
+    },
+    {
+      "width": 320,
+      "height": 568,
+      "view": "puzzles",
+      "overflow": 0,
+      "modalOverflow": 0,
+      "smallTargets": [],
+      "axe": null
+    },
+    {
+      "width": 320,
+      "height": 568,
+      "view": "invite setup",
+      "overflow": 0,
+      "modalOverflow": 0,
+      "smallTargets": [],
+      "axe": null
+    },
+    {
+      "width": 320,
+      "height": 568,
+      "view": "waiting",
+      "overflow": 0,
+      "modalOverflow": 0,
+      "smallTargets": [],
+      "axe": null
+    },
+    {
+      "width": 320,
+      "height": 568,
+      "view": "timed board",
+      "overflow": 0,
+      "modalOverflow": 0,
+      "smallTargets": [],
+      "axe": null
+    },
+    {
+      "width": 812,
+      "height": 375,
+      "view": "board",
+      "overflow": 0,
+      "modalOverflow": 0,
+      "smallTargets": [],
+      "axe": {}
+    },
+    {
+      "width": 812,
+      "height": 375,
+      "view": "setup",
+      "overflow": 0,
+      "modalOverflow": 0,
+      "smallTargets": [],
+      "axe": null
+    },
+    {
+      "width": 812,
+      "height": 375,
+      "view": "8x8",
+      "overflow": 0,
+      "modalOverflow": 0,
+      "smallTargets": [],
+      "axe": null
+    },
+    {
+      "width": 812,
+      "height": 375,
+      "view": "settings",
+      "overflow": 0,
+      "modalOverflow": 0,
+      "smallTargets": [],
+      "axe": null
+    },
+    {
+      "width": 812,
+      "height": 375,
+      "view": "import",
+      "overflow": 0,
+      "modalOverflow": 0,
+      "smallTargets": [],
+      "axe": null
+    },
+    {
+      "width": 812,
+      "height": 375,
+      "view": "help",
+      "overflow": 0,
+      "modalOverflow": 0,
+      "smallTargets": [],
+      "axe": null
+    },
+    {
+      "width": 812,
+      "height": 375,
+      "view": "puzzles",
+      "overflow": 0,
+      "modalOverflow": 0,
+      "smallTargets": [],
+      "axe": null
+    },
+    {
+      "width": 812,
+      "height": 375,
+      "view": "invite setup",
+      "overflow": 0,
+      "modalOverflow": 0,
+      "smallTargets": [],
+      "axe": null
+    },
+    {
+      "width": 812,
+      "height": 375,
+      "view": "waiting",
+      "overflow": 0,
+      "modalOverflow": 0,
+      "smallTargets": [],
+      "axe": null
+    },
+    {
+      "width": 812,
+      "height": 375,
+      "view": "timed board",
+      "overflow": 0,
+      "modalOverflow": 0,
+      "smallTargets": [],
+      "axe": null
+    }
+  ]
+}

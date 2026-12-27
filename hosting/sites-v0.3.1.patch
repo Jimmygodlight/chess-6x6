@@ -1,0 +1,63 @@
+--- a/pages/_headers
++++ b/pages/_headers
+@@ -1,3 +1,3 @@
+ /*
+-  Content-Security-Policy: default-src 'none'; base-uri 'none'; object-src 'none'; form-action 'none'; frame-ancestors 'self'; script-src 'self'; script-src-attr 'none'; style-src 'self'; style-src-attr 'none'; connect-src 'self'; worker-src 'self' blob:; font-src 'self'; img-src 'self' data:; media-src 'self' data:; manifest-src 'self'
++  Content-Security-Policy: default-src 'none'; base-uri 'none'; object-src 'none'; form-action 'none'; frame-ancestors 'self' https://chatgpt.com; script-src 'self'; script-src-attr 'none'; style-src 'self'; style-src-attr 'none'; connect-src 'self'; worker-src 'self' blob:; font-src 'self'; img-src 'self' data:; media-src 'self' data:; manifest-src 'self'
+   X-Content-Type-Options: nosniff
+--- a/server/headers.ts
++++ b/server/headers.ts
+@@ -1,3 +1,3 @@
+ // Shared by the Cloudflare Worker, Pages build and loopback test server.
+-// The app runs directly on its own origin. The
++// The hosted game runs directly or in a first-party ChatGPT frame. The
+ // inline bot is constructed locally from the release bundle as a Blob.
+@@ -9,3 +9,3 @@
+     "form-action 'none'",
+-    "frame-ancestors 'self'",
++    "frame-ancestors 'self' https://chatgpt.com",
+     "script-src 'self'",
+--- a/test/release.test.mjs
++++ b/test/release.test.mjs
+@@ -42,3 +42,3 @@
+     "form-action 'none'",
+-    "frame-ancestors 'self'",
++    "frame-ancestors 'self' https://chatgpt.com",
+   ]) {
+--- a/tools/service-worker.js
++++ b/tools/service-worker.js
+@@ -48,5 +48,6 @@
+         (name) =>
+-          name.startsWith(prefix) &&
++          (scope.pathname === '/' && /^one-knight-only-[a-f0-9]{16}$/.test(name)) ||
++          (name.startsWith(prefix) &&
+           /^[a-f0-9]{16}$/.test(name.slice(prefix.length)) &&
+-          name !== version,
++          name !== version),
+       )
+--- a/test/service-worker.test.ts
++++ b/test/service-worker.test.ts
+@@ -75,2 +75,4 @@
+         'rankshift-chess-other',
++        'one-knight-only-abcdef0123456789',
++        'one-knight-only-other',
+         'unrelated',
+@@ -151,3 +153,3 @@
+   await dispatch('activate')
+-  assert.deepEqual(deleted, ['rankshift-chess-0000000000000000'])
++  assert.deepEqual(deleted, ['rankshift-chess-0000000000000000', 'one-knight-only-abcdef0123456789'])
+ })
+--- a/tools/worker.mjs
++++ b/tools/worker.mjs
+@@ -26,3 +26,3 @@
+ const build = await rolldown({ input: 'server/worker.ts' })
+-const { output } = await build.generate({ format: 'es', minify: false })
++const { output } = await build.generate({ format: 'es', minify: true })
+ await build.close()
+--- a/vercel.json
++++ b/vercel.json
+@@ -20,3 +20,3 @@
+           "key": "Content-Security-Policy",
+-          "value": "default-src 'none'; base-uri 'none'; object-src 'none'; form-action 'none'; frame-ancestors 'self'; script-src 'self'; script-src-attr 'none'; style-src 'self'; style-src-attr 'none'; connect-src 'self'; worker-src 'self' blob:; font-src 'self'; img-src 'self' data:; media-src 'self' data:; manifest-src 'self'"
++          "value": "default-src 'none'; base-uri 'none'; object-src 'none'; form-action 'none'; frame-ancestors 'self' https://chatgpt.com; script-src 'self'; script-src-attr 'none'; style-src 'self'; style-src-attr 'none'; connect-src 'self'; worker-src 'self' blob:; font-src 'self'; img-src 'self' data:; media-src 'self' data:; manifest-src 'self'"
+         },

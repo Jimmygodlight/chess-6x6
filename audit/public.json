@@ -1,0 +1,167 @@
+{
+  "deployment": 7,
+  "origin": "https://one-knight-only-play.elated-basil-3696.chatgpt.site/",
+  "responses": [
+    {
+      "path": "/",
+      "status": 200,
+      "contentType": "text/html",
+      "match": true,
+      "sha256": "3a169e1543099399179f0a8083c8067256260a7438e327550f225369251f4e32",
+      "headers": {
+        "Cache-Control": "no-cache",
+        "Strict-Transport-Security": "max-age=31536000",
+        "X-Content-Type-Options": "nosniff",
+        "Referrer-Policy": "same-origin",
+        "Content-Security-Policy": "default-src 'none'; base-uri 'none'; object-src 'none'; form-action 'none'; frame-ancestors 'self' https://chatgpt.com; script-src 'self'; script-src-attr 'none'; style-src 'self'; style-src-attr 'none'; connect-src 'self'; worker-src 'self' blob:; font-src 'self'; img-src 'self' data:; media-src 'self' data:; manifest-src 'self'",
+        "Cross-Origin-Resource-Policy": "same-origin",
+        "Permissions-Policy": "camera=(), microphone=(), geolocation=(), payment=(), usb=(), display-capture=()",
+        "Cross-Origin-Opener-Policy": "same-origin"
+      }
+    },
+    {
+      "path": "/index.html",
+      "status": 200,
+      "contentType": "text/html",
+      "match": true,
+      "sha256": "3a169e1543099399179f0a8083c8067256260a7438e327550f225369251f4e32",
+      "headers": null
+    },
+    {
+      "path": "/THIRD_PARTY.md",
+      "status": 200,
+      "contentType": "text/plain",
+      "match": true,
+      "sha256": "9835208a0cc4cf0438ae254d24d9d81950c20e66208ad8d03d9a7489e6c2ae06",
+      "headers": null
+    },
+    {
+      "path": "/assets/capture-DGjzLpBr.wav",
+      "status": 200,
+      "contentType": "audio/wav",
+      "match": true,
+      "sha256": "6e4fd873c87d4764633f2faff9a962c7abcfc01a09b782d2af5eb47ee8a6977f",
+      "headers": null
+    },
+    {
+      "path": "/assets/check-D3K0xG4M.wav",
+      "status": 200,
+      "contentType": "audio/wav",
+      "match": true,
+      "sha256": "41b01704b1bac1d6190ef515ed984f5226a24df2765d4b42d222f9f11e3c18d0",
+      "headers": null
+    },
+    {
+      "path": "/assets/dm-sans-latin-wght-normal-Xz1IZZA0.woff2",
+      "status": 200,
+      "contentType": "font/woff2",
+      "match": true,
+      "sha256": "9fea608a947e67020c33cad9a6fe3d60c54119dfb8cff87768a8117a15ed7543",
+      "headers": null
+    },
+    {
+      "path": "/assets/index-DBdAmcie.js",
+      "status": 200,
+      "contentType": "application/javascript",
+      "match": true,
+      "sha256": "e5043301d98bd6bf9669a3636ea27630f09ee7f9a458b647ac5c80860f223d8b",
+      "headers": null
+    },
+    {
+      "path": "/assets/index-DQWbsZSh.css",
+      "status": 200,
+      "contentType": "text/css",
+      "match": true,
+      "sha256": "b99dada7bfdcc00d918bfcfde87fad606c9851e964ec8178c24f44391ec6f3c6",
+      "headers": null
+    },
+    {
+      "path": "/assets/jump-DABRVcYs.wav",
+      "status": 200,
+      "contentType": "audio/wav",
+      "match": true,
+      "sha256": "84574de232af1a8852471eee53ac9c9c5ce9b665af43a5a717020be666963ae7",
+      "headers": null
+    },
+    {
+      "path": "/assets/mark-CR7n1Z6e.svg",
+      "status": 200,
+      "contentType": "image/svg+xml",
+      "match": true,
+      "sha256": "b9c6d4151c58c10856faa8ee9dff4f970142b16c9b46f376021490739f17b1b0",
+      "headers": null
+    },
+    {
+      "path": "/assets/mate-BO5C70vz.wav",
+      "status": 200,
+      "contentType": "audio/wav",
+      "match": true,
+      "sha256": "89b4f5a5fd7083134dd5bf391a442f630d345c07ab10e1537f2dd53e180e9f1b",
+      "headers": null
+    },
+    {
+      "path": "/assets/move-Ch5yyb5I.wav",
+      "status": 200,
+      "contentType": "audio/wav",
+      "match": true,
+      "sha256": "1321e8ba57507500d46135b9bc6b0a5dd7e70a334f7be532e2aecac066319706",
+      "headers": null
+    },
+    {
+      "path": "/assets/outfit-latin-wght-normal-Bc-8i84L.woff2",
+      "status": 200,
+      "contentType": "font/woff2",
+      "match": true,
+      "sha256": "6c18d579fd87c3776be068b762cbc83fde3acb543d49eabd3ade842eb987e887",
+      "headers": null
+    },
+    {
+      "path": "/icons/knight-180.png",
+      "status": 200,
+      "contentType": "image/png",
+      "match": true,
+      "sha256": "4fa027eac9c1c44e6b3af4e3c590e28aba01cb7d852ceb6a5ef72ba75c2bc346",
+      "headers": null
+    },
+    {
+      "path": "/icons/knight-192.png",
+      "status": 200,
+      "contentType": "image/png",
+      "match": true,
+      "sha256": "f3bf137297279d77df58c563a574f2e2da6d276f3152b9aba5ba69c1764101a2",
+      "headers": null
+    },
+    {
+      "path": "/icons/knight-512.png",
+      "status": 200,
+      "contentType": "image/png",
+      "match": true,
+      "sha256": "f2b2f1f7aac4aa7b62776458e5532abf38e42ee173f6c603d712066ddf0a31cd",
+      "headers": null
+    },
+    {
+      "path": "/icons/maskable.png",
+      "status": 200,
+      "contentType": "image/png",
+      "match": true,
+      "sha256": "8669c86fa9af27fb7c2de07efe5208cadfc96e3459c1c7ec3282ff0bd730d428",
+      "headers": null
+    },
+    {
+      "path": "/manifest.webmanifest",
+      "status": 200,
+      "contentType": "application/manifest+json",
+      "match": true,
+      "sha256": "e715cd738160ebca43ea1aa3b6f066fea94b9438cfeb975518145297ee60773b",
+      "headers": null
+    },
+    {
+      "path": "/sw.js",
+      "status": 200,
+      "contentType": "application/javascript",
+      "match": true,
+      "sha256": "676a7dd9b040c88db5df8012a6d36291bbb01ba180dfb639c40ada7e7316348c",
+      "headers": null
+    }
+  ]
+}

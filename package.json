@@ -1,0 +1,47 @@
+{
+  "name": "rankshift-chess",
+  "private": true,
+  "version": "0.3.1",
+  "type": "module",
+  "engines": {
+    "node": "24.x"
+  },
+  "scripts": {
+    "dev": "vite",
+    "preview": "vite preview",
+    "check": "tsc --noEmit && tsc -p api/tsconfig.json --noEmit",
+    "build": "npm run check && vite build --base=./ && node tools/static.mjs",
+    "test": "node --test test/*.test.ts test/*.test.mjs",
+    "standalone": "npm run build && node tools/standalone.mjs",
+    "match": "node tools/match.ts",
+    "pages": "npm run check && vite build --mode pages --base=./ --outDir pages-dist && node tools/pages.mjs",
+    "multiplayer": "npm run check && vite build --mode multiplayer --base=./ --outDir pages-dist && node tools/pages.mjs && node tools/worker.mjs",
+    "play:online": "npm run multiplayer && node server/local.ts",
+    "check:policy": "node tools/policy.mjs",
+    "check:worker": "node tools/check-worker.mjs",
+    "audit:dependencies": "npm audit --audit-level=moderate && npm audit signatures",
+    "release:check": "npm run check:policy && npm run check && npm test && npm run multiplayer && npm run check:worker && npm run check:rollback",
+    "test:browser": "node tools/check-browser.mjs",
+    "check:rollback": "node tools/check-rollback.mjs",
+    "test:journeys": "node tools/check-journeys.mjs",
+    "test:accessibility": "node tools/check-accessibility.mjs",
+    "test:offline": "node tools/check-offline.mjs",
+    "measure": "node tools/check-performance.mjs",
+    "test:ui": "npm run test:browser && npm run test:journeys && npm run test:accessibility && npm run test:offline"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.12",
+    "axe-core": "4.14.1",
+    "playwright-core": "1.66.1",
+    "rolldown": "1.6.0",
+    "typescript": "7.1.2",
+    "vite": "8.4.6"
+  },
+  "dependencies": {
+    "@fontsource-variable/dm-sans": "5.3.1",
+    "@fontsource-variable/outfit": "5.3.1",
+    "@vercel/blob": "3.0.1",
+    "lucide": "1.96.0"
+  },
+  "packageManager": "npm@11.19.1"
+}

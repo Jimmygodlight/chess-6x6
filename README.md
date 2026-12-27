@@ -1,1 +1,110 @@
-# chess-6x6
+# Rankshift Chess · 0.3.1
+
+[Play the public game](https://one-knight-only-play.elated-basil-3696.chatgpt.site/) · [Hosted build and migration notes](hosting/README.md)
+
+Play a friend by unlisted link, take turns on one device, challenge the built-in bot or solve a mate-in-one puzzle. The web client, game engine, two multiplayer backends and offline iOS project live in this repository. The app uses its own assets and runs without a third-party gaming account. Keep this source private. See [third-party notices](THIRD_PARTY.md) for the licenses covering bundled material.
+
+## Start a game
+
+| Board | Pieces per side | Options |
+| --- | --- | --- |
+| 6×6 | Six pawns and RBQKBR | Original compact board |
+| 7×7 | Seven pawns and RBQKBNR | One knight per side |
+| 8×8 | Eight pawns and RNBQKBNR | Standard lineup or any of 960 legal back ranks |
+
+Choose **New game** or **Play a friend**, then select a board. On 8×8, choose **Chess960** for a random mirrored lineup with opposite-colour bishops and the king between the rooks. To castle in Chess960, move the king onto its rook. Standard 8×8 uses the king's destination square. Castling is available only on modern 8×8 boards.
+
+The **Rules** menu works independently of board size and back rank.
+
+- **Knight Shift** gives each player one special move per game. A rook, bishop or queen can jump in an L, including captures and recaptures. Lightning bolts mark destinations. The piece attacks normally after landing. An unused power never creates a passive knight attack on the king.
+- **Take My Pawn** lets a player jump only on the turn immediately after losing a pawn.
+- **Plain Six**, **Plain Seven** and **Classic chess** disable the special power. Conventional knights can always make their normal moves without using a power.
+
+All new games allow double pawn openings, immediate en passant, promotion, check and mate. Promotion to a knight is available on 7×7 and 8×8. House rules include automatic draws for threefold repetition, stalemate, bare kings, a single minor piece versus king and 60 consecutive half-moves without a capture or pawn move. Multiplayer also caps matches at 1,024 half-moves. These draw rules differ from tournament chess.
+
+## Premoves and takebacks
+
+While your opponent thinks, tap or drag your intended reply, including a conditional capture onto a currently occupied square. A red highlight and a cancel button confirm the queue. A new premove replaces the previous one. Use **Cancel**, right-click or Escape to clear it. The client validates the single queued reply on the next position, then sends a normal move for server validation. Illegal moves, expired games and disconnects clear the queue. Premoves depend on client connectivity and polling. Your clock may run before your client sees the reply.
+
+In local play **Undo** restores the captured piece, castling and jump rights. Against a bot it also removes the bot reply if already played. Online moves are final. A legal recapture is always allowed in a new game, subject to available powers and king safety.
+
+## Online play
+
+Choose **Play a friend → Create game link** and send the link privately. The first browser to join gets the other seat. The clock starts on joining. A disconnect does not stop the clock. Return using the same browser and link. Draw offers, resignation and mutually accepted rematches are supported. Rematches switch colours and reroll a Chess960 start.
+
+Room credentials stay in the browser. The server stores a room-specific digest, state and move history. Rooms expire after seven days without a state change. Export a replay before a rematch. A replay code contains only starting rules and moves. Version 4 preserves the full setup including the Chess960 number. Older v1–v3 replays and saved games retain their original empty knight squares and non-capturing power. Start a new game for the updated rules.
+
+## Run locally
+
+Use Node 24 and the locked npm dependencies. From the root run
+
+```sh
+node tools/policy.mjs
+npm ci --ignore-scripts
+npm run play:online
+```
+
+Open http://127.0.0.1:4174 in two separate browser profiles. SQLite is in memory by default. Set `SQLITE_PATH` to a private path for persistence. For the local game only, use `npm run dev`.
+
+## Build and publish
+
+| Goal | Command | Output |
+| --- | --- | --- |
+| Offline game | `npm run standalone` | `one-knight.html` |
+| Static installable app, local modes | `npm run pages` | `pages-dist/` |
+| Installable multiplayer app | `npm run multiplayer` | `pages-dist/` plus `api/room.ts` on Vercel or `worker-dist/` on Cloudflare |
+| iPhone and iPad | `npm run standalone && node tools/ios.mjs` | [Offline Xcode project](ios/README.md) |
+
+**Vercel** uses the repository root, Node 24 and [vercel.json](vercel.json). Connect a dedicated **private** Blob store to the project in the same region as the function. Use a separate store for development and previews. The Blob SDK reads provider-managed, server-only credentials. Never put these values into source files or client settings. Redeploy after connecting the store. Production visitors can play without a Vercel account when production deployment protection allows public access.
+
+**Cloudflare** supports multiplayer via a Worker with a private D1 database bound as `DB`. For static Pages hosting, upload the contents of a fresh `npm run pages` build. Static hosting alone supports local modes only.
+
+See [release and rollback](RELEASE.md), [security policy](SECURITY.md) and [release report](RELEASE-REPORT.md). The [iOS project](ios/README.md) bundles the offline game with native replay storage, export and haptics. Signing and App Store distribution are separate steps.
+
+## Install and play offline
+
+1. Open the deployed address online. In **Settings**, wait for **Ready to play offline**.
+2. Choose **Install app** to start installation or see instructions for your browser. In Safari on an iPhone, choose **Share → Add to Home Screen**.
+3. Launch from the new icon. The app caches its board, icons, fonts, sounds, puzzles and computer player. Open it online to get new releases. Close other tabs of the game and relaunch to finish a pending update.
+
+The browser keeps your local game, online seat credentials and preferences for each origin. Clearing browser storage can permanently lose a seat. A new domain starts with its own save. To bring moves across, copy a replay from the original site and paste the link into **Settings → Open a replay** on the new site. Replays can be continued in local two-player mode. Clearing site data also removes the offline copy.
+
+## Bot development
+
+The dependency-free TypeScript rules live in [src/engine.ts](src/engine.ts). A position contains the board, side to move, variant, both jump rights, en passant target, starting layout, castling rights, legacy flag, quiet-turn count and repetition history. Use `initial("once", false, 8)` for an 8×8 game. Board indices are row-major from the top left when viewed by White. Use `square(index, p.size)` to convert an index into a coordinate. Uppercase pieces are White. `null` is an empty square.
+
+A bot accepts a position and returns one legal move or `null` at game end. Here is a minimal example that prefers immediate mates.
+
+```ts
+import { legalMoves, outcome, play, type Move, type Position } from './src/engine.ts'
+
+function mateFirst(p: Position): Move | null {
+  const moves = legalMoves(p)
+  if (outcome(p, moves)) return null
+  return moves.find(m => outcome(play(p, m)) === 'mate') ?? moves[0]!
+}
+```
+
+Use `play` to validate an externally supplied move. Reserve `applyLegal` for search over moves returned by `legalMoves`. Both advance the game without mutating the input. Use `captureSquare(p, move)` to find a captured piece, including one taken en passant. `notation` prints a jump as `Qc1~d3` with optional `+` for check or `#` for mate.
+
+[src/bot.ts](src/bot.ts) uses iterative deepening and alpha-beta search. Easy, Medium and Hard have budgets of 600, 5,000 and 40,000 nodes per turn. These are search settings, without an Elo calibration. The UI normally runs the search in a web worker. Browsers that block workers use the same algorithm on the main thread.
+
+To play a bot match, pass the White level, Black level and variant (`once`, `pawn` or `plain`) in order. The optional last argument sets the board size to 6, 7 or 8. It defaults to 6.
+
+```sh
+npm run --silent match -- easy medium once 8
+```
+
+[tools/match.ts](tools/match.ts) emits JSON with the result, move labels and a replay code. A game still running at the 256-turn experiment limit is marked unfinished. To test another bot, replace either entry in `players` with a trusted local function. The script runs in your Node process. It does not isolate third-party code.
+
+Repeated runs with identical opponents and settings follow the same moves. For a balance study, vary opening positions, alternate colours and use independent games with human players. A working engine and valid replays alone cannot establish competitive balance.
+
+## Saved play and recovery
+
+This release warns when storage is unavailable. If another tab has changed your local game, the older tab pauses saving. Copy its replay before reloading. A temporary online seat stays usable only in that tab. Keep the tab open if warned. A replay preserves moves, never a seat or a clock. The local save and replay limit is 1,024 individual turns. Online games draw at that limit. A timeout against a bare king also draws.
+
+Use the arrow keys on a focused board to choose a square and Space or Enter to select it. Outside the board, Left and Right browse history. F flips the board and J toggles special jumps. Escape cancels a selection or premove. Right-click marks a square and right-drag draws an arrow.
+
+## Release verification
+
+After `npm ci --ignore-scripts`, run the ordered steps in [RELEASE.md](RELEASE.md). The browser checks require Chrome or Chromium on Linux. The journey, accessibility and offline suites use disposable loopback origins. They require no production binding. Run `npm run measure` separately on a quiet machine for the local timing report. See [interaction evidence](audit/CONTROLS.md), [room testing](audit/MULTIPLAYER.md), [rules](audit/RULES.md) and [iOS limitations](audit/IOS.md).

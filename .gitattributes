@@ -1,0 +1,4 @@
+* text=auto eol=lf
+*.png binary
+*.wav binary
+ios/Rankshift/Board.html -diff -text linguist-generated=true

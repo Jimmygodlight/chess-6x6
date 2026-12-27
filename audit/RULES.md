@@ -1,0 +1,31 @@
+# Rankshift rules, replay and persistence review
+
+This is local Node.js 24.22.3 evidence. It covers the chess modules, saved sessions and their pure tests. The separate browser journey records interaction evidence. No private saves, accounts, live APIs, Git operations or production deployments were used.
+
+## Checklist and retest
+
+| Area | Expected behavior | Observed and fixed | Verification |
+|---|---|---|---|
+| Legal play | The engine filters illegal moves and respects both sides' rights on all board sizes | Existing perft, castling, checks, promotion, en passant, material and repetition tests passed. The optimized outcome path now stops after finding a mobile piece. | Passed. Opening perft 20, 400, 8,902 and 197,281. Kiwipete 48, 2,039 and 97,862. Full move lists agree with the faster result check across 21 configuration samples. |
+| Chess960 | All arrays have opposite-color bishops, king between rooks and correct final castling squares | All 960 distinct starts passed the existing layout and 3,840 clear-board castle tests. | Passed including stationary, swapping and discovered-check cases. |
+| Computer | Legal deterministic choices and terminal handling | Leaf evaluations were generating full lists of unused moves. They now request only a legal-reply check. | Passed at Easy, Medium and Hard, including sole mate by knight, jump capture, Chess960 castling and knight promotion. |
+| Premoves | Offer plausible next moves, execute only if legal after the reply | Low severity. Castles through fixed friendly blockers were suggested. Saved noncapture jumps could not anticipate a vacated enemy square. En passant clearing two blockers could not open a queued rook line. Corrected all three. | New and existing tests passed including exact rights and promotions, cancelled moves, stale checks and all terminal results. |
+| Puzzles | Replay historic rights, one mating move, keep local game | No change to puzzle data. Added checks through the actual session helpers. | All seven puzzles passed both unique-mate and saved-game isolation checks. |
+| Replay | Old codes remain playable, invalid links rejected | Added runtime writer checks against unsupported option values and tests for modern knight promotion, its reply and rejected malformed substitutions. | All four replay generations and all 960 seeds passed. |
+| Saved result | A resignation must never override a terminal game | Medium severity. A stale resignation could turn a repetition draw into a win on reload. Ignore the flag after a terminal move. | Mate and repetition regression tests passed. |
+| Persistence | Denied writes, exhausted storage and overly long games leave play and previous data intact | Medium severity. Blocked writes were unobservable. A game exceeding 1,024 plies threw during save. Storage operations now report failure, and oversized games preserve the previous save. | Denial, quota exception, successful retry, oversized input and reload tests passed using disposable storage. |
+| Preferences | Drop malformed or inherited values | Low severity. The settings store accepted strings for switches and arbitrary themes. It now retains only known typed fields. | Malformed records, inherited fields, blocked storage and isolation from room keys passed. |
+
+## Measurement and scope
+
+The initial command `node --test test/{engine,bot,premove,replay,session}.test.ts` passed 89 tests. After changes the same command passed 100 tests with zero failures or skips. Strict targeted TypeScript checks passed. A separate deterministic replay exercise covered 2,901 histories and 58,005 plies, up to 20 plies each with early termination. It crossed all three variants with the historic and modern six-, seven-, eight-file starts, six-file single steps and all 960 layouts. Every generated position left the mover safe, every encoded history decoded to the same moves, and every rebuilt final position was deeply equal.
+
+A local CPU sample used a deterministic 150-ply 8×8 seed 518 game in Knight Shift. Timings are medians of 7 batches of 20 calls after three warmups. Decode and session rebuild together measured 6.043 ms before and 2.929 ms after. Standalone decode measured 4.120 then 1.936 ms. Session rebuild alone measured 1.995 then 1.384 ms. Changes avoid applying a move twice during annotation and remove repeated case conversion in the attack scan. Background load varied. These are laboratory samples without a real-user latency claim. Single opening bot searches, each a median of 5 after 3 warmups, varied from 2.808 to 3.446 ms on Easy and 118.755 to 122.903 ms on Medium across the before and final samples. No reliable bot speedup was demonstrated.
+
+The game retains the existing draw rules and nonpassive special-jump attacks. The test suite does not prove every legal history. Storage remains optional and browser-local. The final UI detects a changed save and pauses writes in the stale tab. Exactly simultaneous writes still lack a transactional lock. Local games beyond the replay cap can continue in memory. Only the last encodable save can be restored. Browser feedback for storage errors and replay limits is owned by the app shell.
+
+## Separate local game browser pass
+
+The final `tools/journey-game.mjs` completed 23 grouped journeys covering 80 labeled interactions in each of three clean Chromium contexts at 1280×860, 800×1024 and 390×844. The runs used the loopback web build, disposable SQLite and real mouse and keyboard input. Each run completed without a page exception. Service workers were blocked to isolate app behavior. These tests simulate viewport dimensions and make no physical device or touch claim.
+
+The verified journeys include choosing a bot color and all levels, changing difficulty without changing the saved moves, keyboard navigation, flip, undo, marking circles and arrows, click and drag play, jumping and recapturing, en passant, both colors' promotions, every offered promotion piece, reload and undo, orthodox castling, a two-move checkmate, cancelled and confirmed resignation, rematches, shuffled layouts and a Chess960 swap. All seven puzzle solutions recorded completion, revealing a solution gave no credit, the next button wrapped correctly and the original local game remained intact after reload.
