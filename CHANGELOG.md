@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.2 · Owner deployment and iOS build 3
+
+- Added a Cloudflare deploy button, a dedicated D1 configuration check, a local Worker multiplayer test and a dry run. No new schema migration, player account or service key.
+- Preserved keyboard focus on unchanged controls, skipped redundant board updates and deferred optional sound setup when opening dialogs.
+- Added a macOS workflow to build and launch the unsigned iOS app in an iPhone simulator, move a pawn, undo and open a Chess960 replay.
+
 ## 0.3.1 · Web, offline and iOS build 2
 
 - Fixed en passant premove paths, special power restrictions in legacy games, impossible castling suggestions, stale resignations and bare-king timeouts. Preserved all replay generations.

@@ -1,8 +1,12 @@
-# Rankshift Chess · 0.3.1
+# Rankshift Chess · 0.3.2
 
-[Play the public game](https://one-knight-only-play.elated-basil-3696.chatgpt.site/) · [Hosted build and migration notes](hosting/README.md)
+[Play the existing public game (0.3.1)](https://one-knight-only-play.elated-basil-3696.chatgpt.site/) · [Hosted build and migration notes](hosting/README.md)
 
 Play a friend by unlisted link, take turns on one device, challenge the built-in bot or solve a mate-in-one puzzle. The web client, game engine, two multiplayer backends and offline iOS project live in this repository. The app uses its own assets and runs without a third-party gaming account. The source is maintained in [Jimmygodlight/chess-6x6](https://github.com/Jimmygodlight/chess-6x6). Keep deployment credentials and private game data outside the repository. See [third-party notices](THIRD_PARTY.md) for the licenses covering bundled material.
+
+[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/Jimmygodlight/chess-6x6)
+
+[Set up your own game address](CLOUDFLARE.md) with Cloudflare Workers and D1. The button creates a new deployment repository in your GitHub account. Keep **npm run build** and **npm run deploy** and select a fresh database for **DB**. The [direct deployment option](CLOUDFLARE.md#deploy-the-existing-checkout-directly) uses this repository without creating a copy.
 
 ## Start a game
 
@@ -59,7 +63,7 @@ Open http://127.0.0.1:4174 in two separate browser profiles. SQLite is in memory
 
 **Cloudflare** supports multiplayer via a Worker with a private D1 database bound as `DB`. For static Pages hosting, upload the contents of a fresh `npm run pages` build. Static hosting alone supports local modes only.
 
-See [release and rollback](RELEASE.md), [security policy](SECURITY.md) and [release report](RELEASE-REPORT.md). The [iOS project](ios/README.md) bundles the offline game with native replay storage, export and haptics. Signing and App Store distribution are separate steps.
+See [release and rollback](RELEASE.md), [security policy](SECURITY.md) and [release report](RELEASE-0.3.2.md). The [iOS project](ios/README.md) bundles the offline game with native replay storage, export and haptics. Signing and App Store distribution are separate steps.
 
 ## Install and play offline
 

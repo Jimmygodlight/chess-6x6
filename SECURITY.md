@@ -6,6 +6,12 @@ Contact the application owner privately. On GitHub, use **Security → Report a 
 
 Review the current release branch first. No long-term support or response-time commitment is implied. Verify the currently deployed version before describing a fix as live.
 
+## Release and hosting boundaries
+
+The public GitHub repository contains the reviewed source and an ID-free Cloudflare template. Use the [Cloudflare setup guide](CLOUDFLARE.md) for a dedicated D1 database. Keep the local owner configuration, Wrangler session, private room records and recovery material out of Git. Check the selected account and database ownership in the dashboard. A syntactically valid identifier alone cannot confirm ownership.
+
+The GitHub checks use read-only repository permissions and no production secrets. The Worker dry run and loopback D1 simulation use synthetic data. The iOS job uses a new simulator with no signing credentials. Authorize deployments separately and keep production bindings away from pull requests. Review changes to dependencies, migrations, deployment scripts and workflow permissions before merging.
+
 ## Access and privacy model
 
 - There is no account or password database. The unlisted room link authorizes a visitor to request the open seat. The first other browser to join gets that seat. A link preview only reads public metadata. Cancel an unused invitation if you sent it to the wrong person.
@@ -45,7 +51,7 @@ Never store credentials in client variables, `VITE_*`, Git, build assets, source
 
 ## Automated checks
 
-The root workflow checks pushes, pull requests, manual runs and a weekly schedule. It uses read-only repository permission, full history, pinned actions and no retained checkout credential. It performs an npm audit that fails at moderate severity, verifies registry signatures, runs tests and checks the bundled artifacts. Review each lockfile and action update, inspect integrity changes and require the workflow before merge. Enable native secret scanning, push protection and private disclosure in GitHub settings where available.
+The root workflow checks pushes to main, pull requests, manual runs and a weekly schedule. It uses read-only repository permission, full history, pinned actions and no retained checkout credential. It performs an npm audit that fails at moderate severity, verifies registry signatures, runs tests and checks the bundled artifacts. Review each lockfile and action update, inspect integrity changes and require the workflow before merge. Enable native secret scanning, push protection and private disclosure in GitHub settings where available.
 
 Run the following at the project root from a full checkout on Linux x64. The installer retrieves the versioned official Gitleaks archive over HTTPS and verifies both archive and executable digests. The subsequent scans run locally with redacted output and include the available Git history, worker assets and archives.
 

@@ -12,6 +12,8 @@ npm run standalone
 node tools/ios.mjs --check --browser
 npm run pages
 npm run release:check
+npm run check:cloudflare
+node tools/check-cloudflare.mjs
 npm run test:ui
 git diff --check
 ```
@@ -29,11 +31,11 @@ The canonical public repository is [Jimmygodlight/chess-6x6](https://github.com/
 3. Build a preview and test with two fresh browser profiles. Verify that a direct visit returns the game, new links are unlisted, both seats agree on the Chess960 number, a legal move syncs, and browser refresh restores the correct side. Check CSP, cache headers and offline startup. Confirm the store supports conditional writes, uncached reads, TTL and expected request volume.
 4. Record the current production deployment ID and storage recovery point, if any. Promote the tested revision only after authorization and repeat the basic loading check. Production visitors should not need a Vercel login. Keep preview and source protection enabled.
 
-### Cloudflare alternative
+### Cloudflare Workers and D1
 
-1. For multiplayer, use one dedicated Worker and a new D1 database in the owner's account. Copy `wrangler.example.jsonc` to the ignored `wrangler.jsonc`. Set the database ID, confirm the Worker name is unused and verify the account and binding. Apply both migrations in order to a disposable database first.
-2. Run `npm run multiplayer` and `wrangler deploy --dry-run --config wrangler.jsonc`. The bundle includes static files and the room API. Verify that only the intended DB binding appears. For an existing database, take an encrypted export or record a verified Time Travel bookmark and check migration compatibility before any writes.
-3. After authorization, apply the ordered D1 migrations to the intended database and deploy the Worker. Test disposable seats as above. Static Cloudflare Pages only needs the separate local-play ZIP. Never deploy the full source ZIP as public assets.
+Follow the [account setup and deployment instructions](CLOUDFLARE.md). The public `wrangler.jsonc` is a template without a database ID. Cloudflare can provision it in a new repository, or an owner can keep a local ignored `wrangler.owner.jsonc` for direct deployment. The current release makes no schema changes to an existing 0.3.1 database. A fresh database needs both migrations.
+
+Run the dry run and local D1 test after the multiplayer build. Confirm the Worker exposes one D1 binding, the target database is dedicated to this game and the account belongs to the owner. For subsequent releases, record a tested recovery point and confirm migration compatibility with the rollback version. The GitHub test workflows have no production deployment privileges.
 
 ## Recovery and rollback
 
