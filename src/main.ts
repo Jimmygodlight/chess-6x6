@@ -168,11 +168,34 @@ function changeSound() {
   } else silence()
   updateSoundButton()
 }
+// Opening setup has no cue. Let the dialog paint before warming up Web
+// Audio where supported. Playing gestures still unlock synchronously.
+let warmed = false
 for (const type of ['pointerdown', 'keydown', 'touchend', 'click']) {
   document.addEventListener(
     type,
-    () => {
-      if (prefs.sound) unlockSound()
+    (event) => {
+      if (!prefs.sound) return
+      if (
+        !warmed &&
+        typeof requestIdleCallback === 'function' &&
+        event.target instanceof Element &&
+        event.target.closest(
+          '[data-act="new"], [data-act="online"], [data-act="settings"], [data-act="help"], [data-option]',
+        )
+      ) {
+        if (event.type === 'click') {
+          requestIdleCallback(() => {
+            if (!warmed && prefs.sound && !document.hidden) {
+              warmed = true
+              unlockSound()
+            }
+          })
+        }
+        return
+      }
+      warmed = true
+      unlockSound()
     },
     { capture: true, passive: true },
   )
@@ -263,7 +286,7 @@ function cancelQueue() {
   endDrag()
   paintBoard()
   paintLiveStrip()
-  el('#hero').innerHTML = hero()
+  paintPanel('#hero', hero())
 }
 function chooseMoveOnBoard(move: Move, dragged = false) {
   if (canQueue()) {
@@ -271,7 +294,7 @@ function chooseMoveOnBoard(move: Move, dragged = false) {
     resetPick()
     paintBoard()
     paintLiveStrip()
-    el('#hero').innerHTML = hero()
+    paintPanel('#hero', hero())
   } else if (canPlay()) commit(move, dragged)
 }
 // Consume once, only on the directly following ply in this same game.
@@ -290,7 +313,7 @@ function consumeQueue() {
     notice('Premove cancelled – no longer legal')
   }
   paintBoard()
-  el('#hero').innerHTML = hero()
+  paintPanel('#hero', hero())
 }
 const daily = () => Math.floor(Date.now() / 86400000) % puzzles.length
 const squareEl = (i: number) => board.querySelector<HTMLButtonElement>(`[data-sq="${i}"]`)!
@@ -431,14 +454,32 @@ function playerInfo(side: Color) {
 }
 
 const contents = new WeakMap<HTMLElement, string>()
+
+// Keep unchanged controls, focus and images in the DOM between moves.
+function paintPanel(selector: string, html: string) {
+  const panel = el(selector)
+  if (contents.get(panel) === html) return
+  contents.set(panel, html)
+  panel.innerHTML = html
+}
+
+function paintPlayfield() {
+  paintPanel('#player', playerInfo(rotated ? 'b' : 'w'))
+  paintPanel('#opponent', playerInfo(rotated ? 'w' : 'b'))
+  paintClocks()
+  paintBoard()
+}
+
 function paintBoard() {
   clearMarks()
   const p = position()
   const size = p.size
   const lastRow = p.board.length - size
-  board.style.setProperty('--size', String(size))
-  board.dataset.size = String(size)
-  board.setAttribute('aria-label', size + ' by ' + size + ' chessboard')
+  if (board.dataset.size !== String(size)) {
+    board.style.setProperty('--size', String(size))
+    board.dataset.size = String(size)
+    board.setAttribute('aria-label', size + ' by ' + size + ' chessboard')
+  }
   const moves = inputMoves()
   const legal = moves.filter((m) => m.from === selected)
   const targets = legal.filter((m) => !showJumps || m.jump)
@@ -520,7 +561,10 @@ function paintBoard() {
       button.innerHTML = html
     }
   }
-  if (focus !== undefined) squareEl(Number(focus))?.focus({ preventScroll: true })
+  if (focus !== undefined) {
+    const target = squareEl(focus)
+    if (target !== document.activeElement) target.focus({ preventScroll: true })
+  }
 }
 
 function hero() {
@@ -706,11 +750,11 @@ function render() {
   const before = document.activeElement as HTMLElement | null
   const restoreAction = before?.closest('main') && before?.dataset.act
   const restorePuzzle = before?.dataset.puzzle
-  document.body.dataset.theme = prefs.theme
+  if (document.body.dataset.theme !== prefs.theme) document.body.dataset.theme = prefs.theme
   document.body.classList.toggle('network-game', multiplayer)
   document.body.classList.toggle('live-game', mode === 'online')
   paintLiveStrip()
-  document.title =
+  const title =
     (mode === 'online'
       ? status()
       : mode === 'game'
@@ -721,6 +765,7 @@ function render() {
     ' · ' +
     dimensions(position().size) +
     ' · Rankshift Chess'
+  if (document.title !== title) document.title = title
   document
     .querySelectorAll('nav button')
     .forEach((b) =>
@@ -734,13 +779,10 @@ function render() {
     if (button.classList.contains('active')) button.setAttribute('aria-current', 'page')
     else button.removeAttribute('aria-current')
   }
-  el('#player').innerHTML = playerInfo(rotated ? 'b' : 'w')
-  el('#opponent').innerHTML = playerInfo(rotated ? 'w' : 'b')
-  paintClocks()
-  paintBoard()
-  el('#hero').innerHTML = hero()
+  paintPlayfield()
+  paintPanel('#hero', hero())
   renderHistory()
-  el('#actions').innerHTML = actions()
+  paintPanel('#actions', actions())
   const target = document.querySelector<HTMLElement>('.move.current')
   if (target) {
     const container = el('.scrollbar')
@@ -885,7 +927,7 @@ function pick(i: number, dragged = false) {
       }
     } else selected = -1
     paintBoard()
-    el('#hero').innerHTML = hero()
+    if (showJumps) paintPanel('#hero', hero())
   }
 }
 
@@ -1295,7 +1337,7 @@ function toggleJumps() {
   showJumps = !showJumps
   selected = -1
   paintBoard()
-  el('#hero').innerHTML = hero()
+  paintPanel('#hero', hero())
 }
 function rematchButton() {
   if (mode !== 'online' || !room?.rematch) return primary('rematch', 'Rematch', 'RotateCcw')
@@ -1525,7 +1567,7 @@ async function connect(id?: string) {
       paintLiveStrip()
       if (room?.side && !sending) {
         paintBoard()
-        el('#hero').innerHTML = hero()
+        paintPanel('#hero', hero())
       }
     }
   })
@@ -1733,7 +1775,7 @@ function run(action: string) {
       }
       hint = solution.from
       paintBoard()
-      el('#hero').innerHTML = hero()
+      paintPanel('#hero', hero())
       notice(
         'Look at the ' +
           pieceName[position().board[hint]!.toUpperCase()] +
@@ -1847,10 +1889,16 @@ function run(action: string) {
     case 'undo':
       undo()
       break
-    case 'flip':
+    case 'flip': {
+      // Orientation affects only the board and players. Avoid recentering
+      // history or replacing the focused Flip control on every rotation.
+      const levelFocused = (document.activeElement as HTMLElement)?.dataset.act === 'level'
+      endDrag()
       rotated = !rotated
-      render()
+      paintPlayfield()
+      if (levelFocused) el('[data-act="level"]')?.focus({ preventScroll: true })
       break
+    }
     case 'share':
       share()
       break
@@ -1946,7 +1994,7 @@ document.addEventListener('keydown', (e) => {
     if (queued) return cancelQueue()
     resetPick()
     paintBoard()
-    el('#hero').innerHTML = hero()
+    paintPanel('#hero', hero())
   }
   if (e.key.toLowerCase() === 'j') toggleJumps()
   if (e.key.toLowerCase() === 'f') run('flip')

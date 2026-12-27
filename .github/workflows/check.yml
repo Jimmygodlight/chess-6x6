@@ -1,6 +1,7 @@
 name: Security and game checks
 on:
   push:
+    branches: [main]
   pull_request:
   workflow_dispatch:
   schedule:
@@ -43,6 +44,12 @@ jobs:
           node tools/ios.mjs --check --browser
           npm run pages
           npm run release:check
+      - name: Test Cloudflare packaging, local Worker and D1
+        env:
+          WRANGLER_SEND_METRICS: 'false'
+        run: |
+          npm run check:cloudflare
+          node tools/check-cloudflare.mjs
       - name: Exercise the built game in isolated Chromium
         run: npm run test:ui
       - name: Scan all decoded release outputs

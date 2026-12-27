@@ -1,4 +1,4 @@
-// After npm run build, run node tools/standalone.mjs [output.html].
+// After npm run build:local, run node tools/standalone.mjs [output.html].
 // Vite emits a single module for this game, including the inline bot worker.
 import { readFileSync, writeFileSync } from 'node:fs'
 import { integrity } from './assets.mjs'

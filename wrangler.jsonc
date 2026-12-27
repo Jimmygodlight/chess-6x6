@@ -1,0 +1,15 @@
+{
+  "name": "rankshift-chess",
+  "main": "worker-dist/server/index.js",
+  "compatibility_date": "2025-04-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "observability": { "enabled": false },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "rankshift-matches",
+      "migrations_dir": "drizzle"
+    }
+  ]
+}

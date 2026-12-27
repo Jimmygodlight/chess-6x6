@@ -79,11 +79,47 @@ final class GameModel: ObservableObject {
             loadTimeout?.cancel()
             navigation = nil
             state = .ready
+            #if RANKSHIFT_SIMULATOR_CHECK && targetEnvironment(simulator)
+            if ProcessInfo.processInfo.arguments.contains("--rankshift-smoke") {
+                await checkOfflineGame(board)
+            }
+            #endif
             if let pendingReplay { openReplay(pendingReplay) }
         } catch {
             failed(request)
         }
     }
+
+    #if RANKSHIFT_SIMULATOR_CHECK && targetEnvironment(simulator)
+    // Only the isolated simulator build runs this against a fresh data store.
+    private func checkOfflineGame(_ board: WKWebView) async {
+        guard let cache = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first,
+              let code = ReplayFile.extract("#4o8r518.") else { return }
+        let result = try? await board.callAsyncJavaScript(
+            """
+            const click = selector => document.querySelector(selector).click()
+            const cells = () => document.querySelectorAll('#board [data-sq]').length
+            const moves = () => document.querySelectorAll('.move').length
+            if (location.protocol !== 'file:' || cells() !== 36) return false
+            click('#actions [data-act=new]')
+            click('dialog [data-val=local]')
+            click('dialog [data-act=start]')
+            click('#board [aria-label^="a2 "]')
+            click('#board [aria-label^="a3 "]')
+            if (!document.querySelector('#board [aria-label^="a3 White pawn"]') || moves() !== 1) return false
+            click('[data-act=undo]')
+            if (!document.querySelector('#board [aria-label^="a2 White pawn"]') || moves() !== 0) return false
+            window.openRankshiftReplay(code)
+            return document.title.startsWith('Replay') && cells() === 64
+            """,
+            arguments: ["code": code],
+            contentWorld: .defaultClient
+        )
+        let status = result as? Bool == true ? "passed" : "failed"
+        try? status.write(to: cache.appendingPathComponent("rankshift-smoke.txt"),
+                          atomically: true, encoding: .utf8)
+    }
+    #endif
 
     func cancelImport() {
         importID = nil

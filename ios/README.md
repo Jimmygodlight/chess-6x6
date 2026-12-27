@@ -6,7 +6,7 @@ Open [Rankshift.xcodeproj](Rankshift.xcodeproj) in Xcode 16 or later. Select **R
 | --- | --- |
 | Display name | Rankshift Chess |
 | Bundle identifier | `com.jimmygodlight.rankshiftchess` |
-| Version | 0.3.1, build 2 |
+| Version | 0.3.2, build 3 |
 | Platforms | iPhone and iPad, iOS 16 or later |
 | Signing | No team selected or credentials included |
 
@@ -46,7 +46,9 @@ node tools/ios.mjs --check --browser
 
 ## Verify with Apple tools
 
-Run this unsigned simulator build on a Mac from the repository root.
+The [iOS simulator workflow](../.github/workflows/ios.yml) checks changes to the iOS project on a standard GitHub-hosted Mac. Run `bash tools/ios-smoke.sh` from the repository root on a Mac with an available iPhone simulator to reproduce it. The script creates a temporary simulator, builds the unsigned app, launches it and requires the bundled file to render 36 squares, play a2–a3, undo the move and open an eight-file Chess960 replay. Only this simulator build enables the test code. The script deletes its own temporary simulator on exit. It does not sign or publish the app.
+
+To run only the unsigned simulator build, use the following command.
 
 ```sh
 xcodebuild -project ios/Rankshift.xcodeproj -scheme Rankshift \
@@ -58,7 +60,7 @@ Before distribution, test on an iPhone and iPad in airplane mode. Check rotation
 
 For a device build, select your own team under **Signing & Capabilities** and verify the bundle identifier is available to that team. App Store distribution also needs a signed archive, a store listing, privacy disclosures and Apple review. This project includes no signing identities or provisioning profiles.
 
-## Recovery checks for version 0.3.1
+## Recovery checks for version 0.3.2
 
 - If a board fails to load within 15 seconds, use **Try again**. A WebKit process exit retries automatically once within a 30-second window.
 - Opening a replay from Files can be cancelled. A 15-second deadline dismisses a stuck import. A late result must never replace a newer selection.

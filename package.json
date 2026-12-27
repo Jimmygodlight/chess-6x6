@@ -1,7 +1,7 @@
 {
   "name": "rankshift-chess",
   "private": true,
-  "version": "0.3.1",
+  "version": "0.3.2",
   "type": "module",
   "engines": {
     "node": "24.x"
@@ -10,9 +10,9 @@
     "dev": "vite",
     "preview": "vite preview",
     "check": "tsc --noEmit && tsc -p api/tsconfig.json --noEmit",
-    "build": "npm run check && vite build --base=./ && node tools/static.mjs",
+    "build": "npm run build:local && npm run multiplayer",
     "test": "node --test test/*.test.ts test/*.test.mjs",
-    "standalone": "npm run build && node tools/standalone.mjs",
+    "standalone": "npm run build:local && node tools/standalone.mjs",
     "match": "node tools/match.ts",
     "pages": "npm run check && vite build --mode pages --base=./ --outDir pages-dist && node tools/pages.mjs",
     "multiplayer": "npm run check && vite build --mode multiplayer --base=./ --outDir pages-dist && node tools/pages.mjs && node tools/worker.mjs",
@@ -27,15 +27,21 @@
     "test:accessibility": "node tools/check-accessibility.mjs",
     "test:offline": "node tools/check-offline.mjs",
     "measure": "node tools/check-performance.mjs",
-    "test:ui": "npm run test:browser && npm run test:journeys && npm run test:accessibility && npm run test:offline"
+    "test:ui": "npm run test:browser && npm run test:journeys && npm run test:accessibility && npm run test:offline",
+    "build:local": "npm run check && vite build --base=./ && node tools/static.mjs",
+    "check:cloudflare": "wrangler deploy --no-bundle --dry-run",
+    "deploy": "node tools/cloudflare-config.mjs wrangler.jsonc && npm run release:check && npm run check:cloudflare && wrangler d1 migrations apply DB --remote && wrangler deploy --no-bundle",
+    "deploy:owner": "node tools/cloudflare-config.mjs wrangler.owner.jsonc && npm run release:check && wrangler deploy --config wrangler.owner.jsonc --dry-run --no-bundle && wrangler d1 migrations apply DB --config wrangler.owner.jsonc --remote && wrangler deploy --config wrangler.owner.jsonc --no-bundle"
   },
   "devDependencies": {
     "@types/node": "26.6.12",
     "axe-core": "4.14.1",
+    "miniflare": "5.20261217.1",
     "playwright-core": "1.66.1",
     "rolldown": "1.6.0",
     "typescript": "7.1.2",
-    "vite": "8.4.6"
+    "vite": "8.4.6",
+    "wrangler": "4.177.0"
   },
   "dependencies": {
     "@fontsource-variable/dm-sans": "5.3.1",

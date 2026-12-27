@@ -1,0 +1,29 @@
+name: iOS simulator
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'ios/**'
+      - 'tools/ios-smoke.sh'
+      - '.github/workflows/ios.yml'
+  pull_request:
+    paths:
+      - 'ios/**'
+      - 'tools/ios-smoke.sh'
+      - '.github/workflows/ios.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ios-simulator-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  simulator:
+    runs-on: macos-15
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - name: Build, launch and play the bundled game on a fresh iPhone simulator
+        run: bash tools/ios-smoke.sh

@@ -19,3 +19,4 @@ backups
 coverage
 release
 wrangler.jsonc
+wrangler.owner.jsonc

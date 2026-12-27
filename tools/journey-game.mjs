@@ -48,7 +48,21 @@ export async function game({ page, origin, step, click, act, expect, square }) {
     'New game|Computer|Easy|Medium|Hard|Random color|Start game',
     'Selections update immediately and the resolved seat is saved.',
     async () => {
+      // Use the real Web Audio context, recording whether initialization
+      // blocked the first setup gesture on browsers that can defer it.
+      await page.evaluate(() => {
+        if (!window.requestIdleCallback || !window.AudioContext) return
+        const original = window.AudioContext
+        window.AudioContext = new Proxy(original, {
+          construct(target, args) {
+            window.audioBeforeSetup = !document.querySelector('dialog[open]')
+            window.AudioContext = original
+            return Reflect.construct(target, args)
+          },
+        })
+      })
       await act('new')
+      expect.notEqual(await page.evaluate(() => window.audioBeforeSetup), true)
       await option('opponent', 'bot')
       for (const level of ['hard', 'medium', 'easy']) await option('difficulty', level)
       await option('color', 'random')
@@ -107,11 +121,19 @@ export async function game({ page, origin, step, click, act, expect, square }) {
       await local(6, 'once')
       const first = page.locator('#board .sq').first()
       expect.equal(await first.getAttribute('data-sq'), '0')
+      const flip = await page.locator('#actions [data-act=flip]').elementHandle()
+      const hero = await page.locator('#hero article').elementHandle()
+      const history = await page.locator('#history .empty').elementHandle()
       await act('flip')
       expect.equal(await first.getAttribute('data-sq'), '35')
+      expect.equal(await page.locator('#player strong').textContent(), 'Black')
+      expect.ok(await flip.evaluate((b) => b === document.activeElement))
+      await cell('a2').focus()
       await press('f')
       expect.equal(await first.getAttribute('data-sq'), '0')
-      await cell('a2').focus()
+      expect.equal(await page.locator('#player strong').textContent(), 'White')
+      expect.ok(await cell('a2').evaluate((b) => b === document.activeElement))
+      expect.ok(await history.evaluate((panel) => panel.isConnected))
       await press('ArrowLeft')
       await press('ArrowRight')
       await press('ArrowDown')
@@ -119,6 +141,7 @@ export async function game({ page, origin, step, click, act, expect, square }) {
       expect.equal(await cell('b2').evaluate((b) => b === document.activeElement), true)
       await press('Space')
       expect.equal(await cell('b2').getAttribute('aria-pressed'), 'true')
+      expect.ok(await hero.evaluate((panel) => panel.isConnected))
       await press('ArrowUp')
       await press('Enter')
       expect.match(await label('b3'), /White pawn/)
