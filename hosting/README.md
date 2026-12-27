@@ -22,7 +22,7 @@ npm run release:check
 sha256sum worker-dist/server/index.js
 ```
 
-The release SHA-256 is `5872e6c69538d0d902ebc111fb832ed9949cc6f64c6daa88063f5ec4fa5bb8ad`. This command sequence performs no publication. The compiled Worker and unchanged migration metadata are sufficient for a deployment. Keep the private repository and iOS project out of the public file tree.
+The release SHA-256 is `5872e6c69538d0d902ebc111fb832ed9949cc6f64c6daa88063f5ec4fa5bb8ad`. This command sequence performs no publication. The compiled Worker and unchanged migration metadata are sufficient for a deployment. Only the compiled Worker and migration metadata go to the runtime. Keep source, credentials, logs and databases outside the web asset directory.
 
 ## Moving the game
 

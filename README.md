@@ -2,7 +2,7 @@
 
 [Play the public game](https://one-knight-only-play.elated-basil-3696.chatgpt.site/) · [Hosted build and migration notes](hosting/README.md)
 
-Play a friend by unlisted link, take turns on one device, challenge the built-in bot or solve a mate-in-one puzzle. The web client, game engine, two multiplayer backends and offline iOS project live in this repository. The app uses its own assets and runs without a third-party gaming account. Keep this source private. See [third-party notices](THIRD_PARTY.md) for the licenses covering bundled material.
+Play a friend by unlisted link, take turns on one device, challenge the built-in bot or solve a mate-in-one puzzle. The web client, game engine, two multiplayer backends and offline iOS project live in this repository. The app uses its own assets and runs without a third-party gaming account. The source is maintained in [Jimmygodlight/chess-6x6](https://github.com/Jimmygodlight/chess-6x6). Keep deployment credentials and private game data outside the repository. See [third-party notices](THIRD_PARTY.md) for the licenses covering bundled material.
 
 ## Start a game
 

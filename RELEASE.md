@@ -16,11 +16,11 @@ npm run test:ui
 git diff --check
 ```
 
-The last web build selects multiplayer. Keep a separate copy of the earlier Pages output for a static site. Check the version and SHA-256 manifest before distributing archives. Rebuild and review generated files after changes. Keep the source and Git bundle private.
+The last web build selects multiplayer. Keep a separate copy of the earlier Pages output for a static site. Check the version and SHA-256 manifest before distributing archives. Rebuild and review generated files after changes. Publish only the reviewed release tree. Keep local Git backups, credentials, logs and game data private.
 
 ## Publish under the owner's accounts
 
-Use a private repository named `Jimmygodlight/one-knight-only`. Check the authenticated user, repository visibility and existing branches before the initial push. If importing the Git bundle, clone the bundle into a new directory and replace the local bundle remote with the owner's empty private GitHub repository. Push the reviewed main branch and release tag without force. Require the security workflow to pass on future changes. Keep production deployment approvals separate from pull request builds.
+The canonical public repository is [Jimmygodlight/chess-6x6](https://github.com/Jimmygodlight/chess-6x6). The owner approved publishing the full release source after the 0.3.1 audit. Repository visibility and live room access are separate. Keep provider credentials, deployment state, database exports and unreviewed development history outside the public tree. Require the security workflow to pass on future changes. Keep production credentials and approvals separate from pull request builds.
 
 ### Vercel
 

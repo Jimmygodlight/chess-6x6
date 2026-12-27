@@ -1,5 +1,7 @@
 # Rankshift Chess 0.3.0 security review
 
+> Historical report. After this audit, the owner chose to make the source public at [Jimmygodlight/chess-6x6](https://github.com/Jimmygodlight/chess-6x6). See [the current release guide](RELEASE.md) for deployment instructions.
+
 This document records the previous release. See [the 0.3.1 audit](RELEASE-REPORT.md) for current evidence.
 
 ## Scope

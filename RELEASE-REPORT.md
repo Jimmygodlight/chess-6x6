@@ -1,5 +1,7 @@
 # Rankshift Chess 0.3.1 release report
 
+> Historical report. After this audit, the owner chose to make the source public at [Jimmygodlight/chess-6x6](https://github.com/Jimmygodlight/chess-6x6). See [the current release guide](RELEASE.md) for deployment instructions.
+
 [Play Rankshift Chess](https://one-knight-only-play.elated-basil-3696.chatgpt.site/) · [Feature map](audit/SCOPE.md) · [Control register](audit/CONTROLS.md) · [Native checklist](audit/IOS.md) · [Changelog](CHANGELOG.md)
 
 ## 1. Executive summary
