@@ -1,4 +1,4 @@
-import { applyLegal, capturedPiece, colorOf, inCheck, legalMoves, outcome } from './engine.ts'
+import { applyLegal, capturedPiece, colorOf, inCheck, legalMoves, outcome, tacticalMoves } from './engine.ts'
 import type { BoardSize, Move, Piece, Position } from './engine.ts'
 
 export type Level = 'easy' | 'medium' | 'hard'
@@ -142,32 +142,28 @@ export function chooseMove(root: Position, level: Level): Move | null {
 
   function search(p: Position, depth: number, ply: number, alpha: number, beta: number): number {
     if (--remaining < 0) throw exhausted
-    // At the search boundary we only evaluate the position. Let outcome
-    // stop on its first legal reply instead of generating every unused move.
-    const moves = depth <= -extension ? undefined : legalMoves(p)
-    const result = outcome(p, moves)
-    if (result) return result === 'mate' ? ply - mate : 0
-
     const check = inCheck(p)
     const quietSearch = depth <= 0 && !check
-    if (!moves) return evaluate(p, check)
     let best = quietSearch ? evaluate(p, false) : -Infinity
-    if (best >= beta) return best
+    // A cutoff saves move generation, but never skips adjudication. In check
+    // we still search every evasion, including a quiet interposing jump.
+    const done = depth <= -extension || best >= beta
+    const moves = done ? undefined : quietSearch ? tacticalMoves(p) : legalMoves(p)
+    // An empty tactical list needs a separate check for legal quiet moves.
+    const result = outcome(p, quietSearch && !moves?.length ? undefined : moves)
+    if (result) return result === 'mate' ? ply - mate : 0
+    if (!moves?.length) return quietSearch ? best : evaluate(p, check)
     alpha = Math.max(alpha, best)
 
     const key = p.history.at(-1) ?? ''
     const hint = preferred.get(key)
     const ordered = moves
-      .filter((m) => !quietSearch || capturedPiece(p, m) || m.promotion || m.jump)
       .map((m) => ({ m, rank: priority(p, m, hint) }))
       .sort((a, b) => b.rank - a.rank)
 
     let bestMove: Move | undefined
     for (const { m } of ordered) {
       const next = applyLegal(p, m)
-      // Extend captures, promotions and checking leaps. While in check every
-      // evasion matters, including a non-capturing jump into the line of fire.
-      if (quietSearch && m.jump && !capturedPiece(p, m) && !inCheck(next)) continue
       const score = -search(next, depth - 1, ply + 1, -beta, -alpha)
       if (score > best) {
         best = score

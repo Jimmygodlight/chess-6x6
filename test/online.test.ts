@@ -313,6 +313,62 @@ test('a lost join reply retains the seat for reconnection, then a full unseated 
   assert.equal(data.has(key), false)
 })
 
+test('a second join during a seat claim cannot replace the credentials of the first', async (t) => {
+  const { client, data, replies, calls, tick, delayed } = setup(t)
+  const key = 'knight-v1-seat-' + host
+  replies.push(room({ side: null }))
+  await client.open(host)
+  const respond = delayed()
+  const joining = client.join()
+  const claimed = calls[1].token
+  data.set(key, 'b'.repeat(32))
+  await assert.rejects(client.join(), { status: 409 })
+  respond(room({ side: 'b', phase: 'playing', rev: 2 }))
+  await joining
+  assert.equal(data.get(key), claimed)
+  replies.push(room({ side: 'b', phase: 'playing', rev: 2 }))
+  await tick(1200)
+  assert.equal(calls[2].token, claimed)
+})
+
+test('a lost join acknowledgement checks the original seat before adopting another tab’s key', async (t) => {
+  const { client, data, replies, calls, tick, views } = setup(t)
+  const key = 'knight-v1-seat-' + host
+  replies.push(room({ side: null }))
+  await client.open(host)
+  replies.push(Response.json({}, { status: 503 }))
+  await assert.rejects(client.join(), { status: 503 })
+  const claimed = calls[1].token
+  data.set(key, 'b'.repeat(32))
+  replies.push(Response.json({}, { status: 503 }))
+  await tick(2400)
+  replies.push(room({ phase: 'playing', side: 'b', rev: 2 }))
+  await tick(4800)
+  assert.deepEqual(calls.slice(2).map(c => [c.type, c.token]), [['read', claimed], ['read', claimed]])
+  assert.equal(views.at(-1)?.side, 'b')
+  assert.equal(data.get(key), claimed)
+  assert.equal(lastRoom(), host)
+})
+
+test('a lost join that did not claim a seat still picks up the winner from another tab', async (t) => {
+  const { client, data, replies, calls, tick, views } = setup(t)
+  const key = 'knight-v1-seat-' + host
+  replies.push(room({ side: null }))
+  await client.open(host)
+  replies.push(Response.json({}, { status: 503 }))
+  await assert.rejects(client.join(), { status: 503 })
+  const winner = 'a'.repeat(32)
+  data.set(key, winner)
+  replies.push(room({ phase: 'playing', side: null }), room({ phase: 'playing', side: 'b', rev: 2 }))
+  await tick(2400)
+  await tick(1)
+  assert.equal(calls[2].token, calls[1].token)
+  assert.equal(calls[3].token, winner)
+  assert.equal(data.get(key), winner)
+  assert.deepEqual(views.map(v => v.phase), ['waiting', 'playing'])
+  assert.equal(views.at(-1)?.side, 'b')
+})
+
 test('blocked storage retains a valid seat in this tab until cancellation', async (t) => {
   const { client, replies, calls } = setup(t)
   Object.defineProperty(globalThis, 'localStorage', {

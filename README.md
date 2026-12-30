@@ -1,4 +1,4 @@
-# Rankshift Chess · 0.3.5
+# Rankshift Chess · 0.3.6
 
 [Play the existing public game (0.3.1)](https://one-knight-only-play.elated-basil-3696.chatgpt.site/) · [Hosted build and migration notes](hosting/README.md) · [Privacy policy](PRIVACY.md)
 
@@ -31,6 +31,12 @@ All new games allow double pawn openings, immediate en passant, promotion, check
 While your opponent thinks, tap or drag your intended reply, including a conditional capture onto a currently occupied square. A red highlight and a cancel button confirm the queue. A new premove replaces the previous one. Use **Cancel**, right-click or Escape to clear it. The client validates the single queued reply on the next position, then sends a normal move for server validation. Illegal moves, expired games and disconnects clear the queue. Premoves depend on client connectivity and polling. Your clock may run before your client sees the reply.
 
 In local play **Undo** restores the captured piece, castling and jump rights. Against a bot it also removes the bot reply if already played. Online moves are final. A legal recapture is always allowed in a new game, subject to available powers and king safety.
+
+## Review a game
+
+Use **Share replay** to copy a game. Open a link directly or paste the code in **Settings → Open a replay**. Select **Watch** to play through the moves. From the end, Watch starts at the opening. **Pause**, step to another move, or switch tabs to stop playback. **Play from here** creates a local game from the displayed position. Reviewing a replay leaves your saved game intact.
+
+With the board focused, use the arrow keys to move, **Home** and **End** to reach either edge of the row, and **Enter** or **Space** to select. Away from the board, left and right step through history. Home goes to the opening and End returns to the latest move. **F** flips the board, **J** highlights jumps and **Escape** cancels a premove.
 
 ## Online play
 

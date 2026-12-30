@@ -65,7 +65,31 @@ try {
         .click()
     const act = (name) => click('[data-act="' + name + '"]')
     const opt = (name) => click('[data-val="' + name + '"]')
+    // The board captures touch drags. A player must be able to see every
+    // rank and both clocks together, including after rotating a phone.
+    async function checkGameArea() {
+      await p.evaluate(() => window.scrollTo(0, 0))
+      for (const item of await p.locator('#board, #actions, .timer').all()) {
+        const box = await item.boundingBox()
+        assert.ok(
+          box && box.x >= 0 && box.y >= 0 &&
+            box.x + box.width <= width + 1 && box.y + box.height <= height + 1,
+          `${width}×${height} game element outside viewport: ${JSON.stringify(box)}`,
+        )
+      }
+    }
     await check('board')
+    await checkGameArea()
+    if (width === 1366) {
+      // Native buttons can be tabbable without an explicit tabindex attribute.
+      await p.locator('#board [aria-label^="a1 "]').focus()
+      await p.keyboard.press('ArrowRight')
+      assert.equal(await p.locator('#board [aria-label^="b1 "]:focus-visible').count(), 1)
+      const stops = await p.locator('#board button').evaluateAll((squares) =>
+        squares.filter((square) => square.tabIndex === 0).map((square) => square.ariaLabel),
+      )
+      assert.equal(stops.length, 1, 'Expected one board tab stop, found ' + stops.join(', '))
+    }
     await act('new')
     await opt('8')
     await opt('960')
@@ -73,6 +97,21 @@ try {
     await opt('local')
     await act('start')
     await check('8x8', full)
+    await checkGameArea()
+    if (width === 320 || width === 375) {
+      // A random Chess960 back rank can change legal captures. Use standard chess.
+      await act('new')
+      await opt('standard')
+      await act('start')
+      for (const move of 'a2a4 b7b5 a4b5 a7a6 b5b6 a6a5 b6b7 a5a4 b7a8'.split(' ')) {
+        await click('[aria-label^="' + move.slice(0, 2) + ' "]')
+        await click('[aria-label^="' + move.slice(2) + ' "]')
+      }
+      assert.equal(await p.locator('[data-promote]').count(), 4)
+      await check('promotion', full)
+      await click('[data-promote="3"]')
+      assert.equal(await p.locator('[aria-label^="a8 White knight"]').count(), 1)
+    }
     await act('settings')
     await check('settings', full)
     await act('privacy')
@@ -89,7 +128,11 @@ try {
       }
     await act('import')
     await check('import', full)
-    await act('close')
+    await p.locator('#openReplay').fill('#4o8s.0kMc') // 1. e4 e5
+    await act('loadReplay')
+    await p.locator('#actions [data-act=watch]').waitFor()
+    await check('replay', full)
+    await checkGameArea()
     await act('help')
     await check('help', full)
     await act('close')
@@ -118,6 +161,8 @@ try {
     await check('waiting', full)
     await act('close')
     await check('timed board', full)
+    assert.equal(await p.locator('.timer').count(), 2)
+    await checkGameArea()
     await p.goto(origin + '/privacy.html')
     await p.evaluate(axe.source)
     await check('privacy page', full)

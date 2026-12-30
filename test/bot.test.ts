@@ -110,6 +110,20 @@ test('an automatic draw stops search even with legal moves on the board', () => 
   assert.equal(chooseMove(p, 'hard'), null)
 })
 
+test('a quiet jump can be the only escape from check', () => {
+  const p = initial('once')
+  const pieces: Record<string, Piece> = { c3: 'K', c6: 'R', a4: 'P', a6: 'k', c4: 'b', a5: 'p' }
+  p.turn = 'b'
+  p.board = p.board.map((_, i) => pieces[square(i)] ?? null)
+  p.history = []
+  p.rights.w = false
+  const replies = legalMoves(p)
+  assert.deepEqual(replies.map((m) => notation(p, m)), ['Bc4~b6'])
+  for (const level of ['easy', 'medium', 'hard'] as const) {
+    assert.deepEqual(chooseMove(p, level), replies[0])
+  }
+})
+
 test('every level sees knight mates, underpromotion, jump captures and a Chess960 castling mate', () => {
   for (const [size, variant, layout, units, expected] of [
     [7, 'once', 'standard', 'Kc2 Nd4 kg7 rf7 pf6 pg6', 'Ne6#'],

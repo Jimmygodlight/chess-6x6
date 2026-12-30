@@ -115,7 +115,7 @@ export async function game({ page, origin, step, click, act, expect, square }) {
 
   await step(
     'Local play',
-    '6×6|Knight Shift|Local player|Flip|F shortcut|Board arrow keys|Space|Enter|Undo',
+    '6×6|Knight Shift|Local player|Flip|F shortcut|Board arrow keys|Board Home and End|Space|Enter|Undo',
     'Flip the board both ways, move by keyboard and restore the initial board.',
     async () => {
       await local(6, 'once')
@@ -129,7 +129,16 @@ export async function game({ page, origin, step, click, act, expect, square }) {
       expect.equal(await page.locator('#player strong').textContent(), 'Black')
       expect.ok(await flip.evaluate((b) => b === document.activeElement))
       await cell('a2').focus()
+      const focused = (sq) => cell(sq).evaluate((b) => b === document.activeElement)
+      await press('Home')
+      expect.ok(await focused('f2'))
+      await press('End')
+      expect.ok(await focused('a2'))
       await press('f')
+      await press('End')
+      expect.ok(await focused('f2'))
+      await press('Home')
+      expect.ok(await focused('a2'))
       expect.equal(await first.getAttribute('data-sq'), '0')
       expect.equal(await page.locator('#player strong').textContent(), 'White')
       expect.ok(await cell('a2').evaluate((b) => b === document.activeElement))

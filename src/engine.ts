@@ -309,16 +309,26 @@ function enPassantSources(p: Position): number[] {
 
 /** All king-safe moves. Automatic draws are adjudicated separately by outcome. */
 export function legalMoves(p: Position): Move[] {
-  return generateMoves(p, false)
+  return generateMoves(p, 'all')
 }
 
 // Adjudication and SAN only need to know if any reply exists. Use the same
 // generator, including en passant and castling, but stop after a mobile piece.
 function hasLegalMove(p: Position): boolean {
-  return generateMoves(p, true).length !== 0
+  return generateMoves(p, 'first').length !== 0
 }
 
-function generateMoves(p: Position, existenceOnly: boolean): Move[] {
+/**
+ * Captures, promotions and checking jumps for the bot's quiet search.
+ * Use legalMoves for check evasions. An empty tactical list can still
+ * leave quiet moves, so it cannot by itself establish stalemate.
+ */
+export function tacticalMoves(p: Position): Move[] {
+  return generateMoves(p, 'tactical')
+}
+
+function generateMoves(p: Position, mode: 'all' | 'first' | 'tactical'): Move[] {
+  const tactical = mode === 'tactical'
   const moves: Move[] = []
   const { turn, size } = p
   const count = size * size
@@ -326,6 +336,7 @@ function generateMoves(p: Position, existenceOnly: boolean): Move[] {
   const board = p.board.slice()
   const king = board.indexOf(turn === 'w' ? 'K' : 'k')
   const canJump = p.variant !== 'plain' && p.rights[turn]
+  const enemyKing = tactical && canJump ? board.indexOf(turn === 'w' ? 'k' : 'K') : -1
 
   // Try and undo on a private board. Promotion choice cannot affect the
   // mover's king safety because every promotion occupies the same square.
@@ -333,13 +344,17 @@ function generateMoves(p: Position, existenceOnly: boolean): Move[] {
     const victim = board[to] ?? null
     if (victim === 'K' || victim === 'k') return
     const mover = board[from]!
+    const promotes = (mover === 'P' && to < size) || (mover === 'p' && to >= count - size)
+    if (tactical && !jump && !victim && !promotes) return
     board[from] = null
     board[to] = mover
     const safe = !threatened(board, from === king ? to : king, turn, size)
+    // Check the trial board so a leap uncovering another piece counts too.
+    const skip = tactical && jump && !victim && !threatened(board, enemyKing, opposite(turn), size)
     board[from] = mover
     board[to] = victim
-    if (!safe) return
-    if ((mover === 'P' && to < size) || (mover === 'p' && to >= count - size)) {
+    if (!safe || skip) return
+    if (promotes) {
       for (const promotion of promotions) moves.push({ from, to, jump, promotion })
       if (size !== 6 && p.setup !== 'old') moves.push({ from, to, jump, promotion: 'N' })
     } else {
@@ -348,7 +363,7 @@ function generateMoves(p: Position, existenceOnly: boolean): Move[] {
   }
 
   for (let from = 0; from < count; from++) {
-    if (existenceOnly && moves.length) return moves
+    if (mode === 'first' && moves.length) return moves
     const piece = board[from]
     if (!piece || colorOf(piece) !== turn) continue
     const type = piece.toUpperCase()
@@ -395,7 +410,7 @@ function generateMoves(p: Position, existenceOnly: boolean): Move[] {
   if (p.enPassant != null) {
     for (const from of enPassantSources(p)) moves.push({ from, to: p.enPassant, jump: false })
   }
-  if (size === 8 && p.setup !== 'old') addCastles(p, king, moves)
+  if (!tactical && size === 8 && p.setup !== 'old') addCastles(p, king, moves)
   return moves
 }
 

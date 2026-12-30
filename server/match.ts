@@ -147,6 +147,20 @@ function validStatus({ phase, drawOffer, rematch, result, clock, remaining, posi
   }
 }
 
+// Each player can have earned at most one increment per move in this round.
+// A clock can reach zero only when the game has ended on time.
+function validClocks({ clock, remaining, moves, phase, position, result }: Match) {
+  const { start, increment } = clockSettings(clock)
+  if (clock === 'none' || phase === 'waiting' || phase === 'cancelled')
+    return remaining.w === start && remaining.b === start
+  return (
+    remaining.w <= start + Math.ceil(moves.length / 2) * increment &&
+    remaining.b <= start + Math.floor(moves.length / 2) * increment &&
+    remaining[other(position.turn)] > 0 &&
+    (remaining[position.turn] > 0 || result?.reason === 'timeout')
+  )
+}
+
 /** Fail closed on inconsistent storage. Never mistake a damaged record for
  * a vacant seat or commit a new turn over its only recoverable copy. */
 export function restoreMatch(match: Match): Match {
@@ -181,7 +195,8 @@ export function restoreMatch(match: Match): Match {
     position.board.length !== size * size ||
     !Array.isArray(position.history) ||
     position.history.length !== moves.length + 1 ||
-    !validStatus(match)
+    !validStatus(match) ||
+    !validClocks(match)
   )
     throw new Error('Inconsistent stored game')
   if (match.setup !== undefined) return match

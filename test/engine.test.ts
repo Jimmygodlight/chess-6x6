@@ -14,6 +14,7 @@ import {
   outcome,
   play,
   square,
+  tacticalMoves,
   type BoardSize,
   type Color,
   type Move,
@@ -888,7 +889,27 @@ test('Chess960 handles stationary and swapping pieces, discovered attacks and lo
   assert.equal(line(options, 'f1h1').board[61], 'R')
 })
 
-test('fast outcome and notation match full move generation across layouts and variants', () => {
+test('tactical search includes special captures, underpromotions and direct or discovered jump checks', () => {
+  for (const [p, coords] of [
+    [line(setup('Kf5 Ra2 Ra3 Pc3 kf3 pd5', 'b', 'pawn'), 'd5d3'), 'c3d4'],
+    [setup('Kc3 Pf7 kh7 pg7 pg6 bg8 rh8 ph6', 'w', 'plain', 8), 'f7f8N'],
+    [setup('Kb1 Ra1 pb3 kf5'), 'a1b3'],
+    [setup('Kb1 Rb5 kf6 pe5 pf5 be3'), 'b5d6'],
+    // The bishop opens the rook's file without itself attacking a6.
+    [setup('Kf1 Ra1 Ba2 ka6'), 'a2c3'],
+  ] as const) {
+    const before = structuredClone(p)
+    assert.ok(!inCheck(p))
+    const expected = notation(p, move(p, coords))
+    assert.ok(tacticalMoves(p).some((m) => notation(p, m) === expected), expected)
+    assert.deepEqual(p, before)
+  }
+  const opening = initial('plain', false, 8)
+  assert.deepEqual(tacticalMoves(opening), [])
+  assert.equal(outcome(opening), null)
+})
+
+test('fast outcome, tactical search and notation match full generation across layouts and variants', () => {
   for (const [size, layout] of [
     [6, 'standard'], [6, 'old'], [7, 'standard'], [8, 'standard'], [8, 3], [8, 518], [8, 959],
   ] as const) {
@@ -898,6 +919,10 @@ test('fast outcome and notation match full move generation across layouts and va
         const legal = legalMoves(p)
         const result = outcome(p, legal)
         assert.equal(outcome(p), result)
+        const tactics = legal.filter(
+          (m) => capturedPiece(p, m) || m.promotion || (m.jump && inCheck(applyLegal(p, m))),
+        )
+        assert.deepEqual(tacticalMoves(p), tactics)
         if (result) break
         const m = legal[(ply * 17 + 5) % legal.length]
         const next = applyLegal(p, m)

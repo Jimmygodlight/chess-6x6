@@ -63,6 +63,11 @@ try {
       assert.equal(await p.locator('.hint').count(), 1)
       await p.goto(link)
       await p.locator('[data-act=continue]').waitFor()
+      await act(p, 'watch')
+      await p.locator('[data-act=watch][aria-label=Pause]').waitFor()
+      await p.locator('.move.current[data-index="1"]').waitFor()
+      assert.equal(await p.locator('[data-act=watch]').getAttribute('aria-label'), 'Watch')
+      assert.equal(await p.locator('#board [tabindex="0"]').count(), 1)
       await act(p, 'play')
       phase = 'online invitation'
       const guest = await create(390)

@@ -83,6 +83,7 @@ export class Online {
   private status?: Connection
   private id = ''
   #token = ''
+  private checkingJoin = false
   private view?: LiveView
   private pending?: { controller: AbortController; type: RoomRequest['type'] }
   private timer?: ReturnType<typeof setTimeout>
@@ -110,10 +111,7 @@ export class Online {
   async join(): Promise<void> {
     if (!this.id) throw new RoomError('Open the room before joining.')
     // Another tab may already have joined while this invitation was open.
-    this.#token = storedToken(this.id) ?? this.#token
-    // Persist before sending so a lost response cannot strand the player.
-    save(seat(this.id), this.#token)
-    await this.send({ type: 'join', id: this.id, token: this.#token })
+    await this.send({ type: 'join', id: this.id, token: this.newSeat() ?? this.#token })
   }
 
   async act(rev: number, action: Action): Promise<void> {
@@ -128,6 +126,7 @@ export class Online {
     this.status = undefined
     this.view = undefined
     this.id = this.#token = ''
+    this.checkingJoin = false
     this.failures = 0
     this.retryAt = 0
     window.removeEventListener('online', this.resume)
@@ -154,9 +153,9 @@ export class Online {
   private resume = () => this.schedule(!document.hidden)
 
   // A second tab may have accepted this invitation after this tab opened.
-  // Never replace the secret of a player already authenticated in this tab.
+  // Keep our key while a lost join reply could still mean we own the seat.
   private newSeat() {
-    if (!this.id || this.view?.side) return null
+    if (!this.id || this.view?.side || this.checkingJoin) return null
     const token = storedToken(this.id)
     return token !== this.#token ? token : null
   }
@@ -188,6 +187,13 @@ export class Online {
     if (this.pending && this.pending.type !== 'read') {
       throw new RoomError('Wait for the previous action to finish.', 409)
     }
+    if (request.type === 'join' && !this.view?.side && !this.checkingJoin) {
+      // Persist only after accepting the request. A duplicate click must
+      // never change the credentials of an in-flight claim.
+      this.#token = request.token
+      this.checkingJoin = true
+      save(seat(request.id), request.token)
+    }
     clearTimeout(this.timer)
     this.pending?.controller.abort()
     const controller = new AbortController()
@@ -218,10 +224,12 @@ export class Online {
         this.connection('expired')
       } else if (
         request.type === 'join' &&
+        !this.view?.side &&
         error.status === 409 &&
         error.message === 'Both seats are taken.'
       ) {
         forget(this.id, request.token)
+        this.checkingJoin = false
         this.#token = secret()
       } else if (error.status >= 500 || error.status === 429 || error.status === 408) {
         if ('retryAfterMs' in error && typeof error.retryAfterMs === 'number')
@@ -236,6 +244,7 @@ export class Online {
     if (this.pending?.controller !== controller) return
     clearTimeout(this.timer)
     this.pending = undefined
+    this.checkingJoin = false
     if (!view.side && request.type === 'read' && this.newSeat()) return this.schedule(true)
     if (
       this.view &&

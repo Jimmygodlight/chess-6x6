@@ -294,11 +294,63 @@ test('invitation, join and stored clocks must be valid and the game cannot switc
   const joined = view(playing, guest, 200)
   assert.deepEqual(roomView(joined, join, preview), joined)
   assert.throws(() => roomView({ ...joined, clock: '60+29' }, join, preview), error(502))
+  const different = joinMatch(createMatch(id, host, { ...options, variant: 'pawn' }, 100), guest, 200)
+  assert.throws(() => roomView(view(different, guest, 200), join, preview), error(502))
+  assert.throws(() => roomView({ ...joined, host: 'b' }, join, preview), error(502))
   assert.throws(() => roomView({ ...joined, clock: '60+29' }, read, joined), error(502))
   for (const clock of ['61+30', '60+31', '60+030', '60+30\n', '__proto__', ['60+30']]) {
     assert.throws(() => roomView({ ...joined, clock }, read), error(502))
     assert.throws(() => restoreMatch({ ...playing, clock } as Match), /Inconsistent stored game/)
   }
+})
+
+test('fresh clocks and same-revision samples cannot refund or transfer time', () => {
+  const id = '2'.repeat(32)
+  const read = { type: 'read', id, token: guest } as const
+  const pending = { ...waiting({ clock: '1+2' }), id }
+  const joined = joinMatch(pending, guest, 200)
+  const moved = submit(joined, host, { type: 'move', move: find(joined, 'a2a3') }, 350)
+  const first = view(moved, guest, 400)
+  const poll = view(moved, guest, 700)
+  assert.deepEqual(roomView(poll, read, first), poll)
+  assert.equal(poll.remaining.w, 61_850)
+  for (const remaining of [
+    first.remaining,
+    { ...poll.remaining, w: poll.remaining.w - 1 },
+    { ...poll.remaining, b: poll.remaining.b - 1 },
+  ]) assert.throws(() => roomView({ ...poll, remaining }, read, first), error(502))
+
+  const preview = view(moved, visitor, 900)
+  assert.throws(() => roomView({ ...preview, remaining: poll.remaining }, read), error(502))
+  for (const [match, remaining] of [
+    [pending, { w: 59_999, b: 60_000 }],
+    [joined, { w: 60_001, b: 60_000 }],
+    [moved, { w: 62_001, b: 60_000 }],
+    [moved, { w: 61_850, b: 0 }],
+    [game(), { w: 1, b: 0 }],
+  ] as const) {
+    assert.throws(() => restoreMatch({ ...match, remaining }), /Inconsistent stored game/)
+  }
+})
+
+test('a rematch request cannot reopen the finished round or rewrite its result', () => {
+  const id = '2'.repeat(32)
+  const read = { type: 'read', id, token: guest } as const
+  const playing = { ...game({ clock: '3+2' }), id }
+  const ended = submit(playing, guest, { type: 'resign' }, 500)
+  const offered = submit(ended, host, { type: 'rematch' }, 800)
+  const previous = view(ended, guest, 650)
+  const proposal = view(offered, guest, 800)
+  assert.deepEqual(roomView(proposal, read, previous), proposal)
+  assert.throws(() => roomView({ ...proposal, rev: proposal.rev + 1, rematch: 'b' }, read, proposal), error(502))
+  for (const change of [
+    { phase: 'playing', rematch: null, result: null },
+    { result: { reason: 'resign', winner: 'b' } },
+    { remaining: playing.remaining },
+  ]) assert.throws(() => roomView({ ...proposal, ...change }, read, previous), error(502))
+  const accepted = submit(offered, guest, { type: 'rematch' }, 900)
+  const next = view(accepted, guest, 1_000)
+  assert.deepEqual(roomView(next, read, proposal), next)
 })
 
 test('flag fall against a bare king draws and the client verifies the timeout position', () => {

@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.3.6 · Mobile play and replay controls
+
+- Fit the board and both clocks on landscape phones. Keep all four promotion choices accessible on narrow screens.
+- Add Watch and Pause to shared replays. Pause on manual review, opening a dialog or hiding the tab. Add keyboard shortcuts for the ends of a row and the start and end of a game.
+- Preserve a queued premove when reselecting the current move. Label conditional recaptures and restore keyboard focus when the move list updates.
+- Show connection guidance during invite setup and warn about running clocks before opening a replay. Keep an open share dialog intact when a rematch is offered. Remove stale retry controls for expired invites.
+- Protect a pending seat claim across tabs and delayed replies. Check invitation settings, clock samples and finished results for consistency across updates.
+- Reduce the bot’s work on quiet positions while keeping the search limits and rules. Update the bundled iOS board to build 7. Existing games, rooms and replay links need no migration.
+
 ## 0.3.5 · Privacy and security
 
 - Publish a shared privacy policy in Settings, before creating or joining a game and at `/privacy.html` on deployed web builds. Include it offline and in iOS build 6.

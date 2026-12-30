@@ -195,7 +195,7 @@ export async function online({ page, origin, step, click, act, expect, square, n
   )
   await step(
     'Live room',
-    'Full room → Back to game|Queue premove|Cancel premove|Drag premove|Play live move',
+    'Full room → Back to game|Queue premove|Conditional recapture|Cancel premove|Drag premove|Play live move',
     'A third profile sees no history. The queued black move follows the white move once.',
     async () => {
       await follow(visitor, invite)
@@ -204,6 +204,7 @@ export async function online({ page, origin, step, click, act, expect, square, n
       await press(visitor, 'play')
       await play(visitor)
       await tile(guest, 'g8').click()
+      expect.match(await tile(guest, 'e7').getAttribute('aria-label'), /if captured/i)
       await tile(guest, 'f6').click()
       expect.equal(await guest.locator('.sq.queued').count(), 2)
       await press(guest, 'cancelQueue', '#liveStrip')
@@ -218,6 +219,27 @@ export async function online({ page, origin, step, click, act, expect, square, n
         expect.equal(await tab.locator('.sq.queued').count(), 0)
       }
       return 'The third profile had no Join control. Cancelling cleared two highlights. Both players recorded e4 and one automatic e5 reply.'
+    },
+  )
+  await step(
+    'Live room',
+    'Reselect latest move with premove|Timed replay warning|Stay in timed game',
+    'Opening the current move is a no-op. Explain the clock before loading a replay.',
+    async () => {
+      await tile(guest, 'g8').click()
+      await tile(guest, 'f6').click()
+      await guest.locator('.move.current').click()
+      expect.equal(await guest.locator('.sq.queued').count(), 2)
+      await press(guest, 'cancelQueue', '#liveStrip')
+      await act('settings')
+      await press(page, 'import')
+      await title(page, 'Open a replay')
+      expect.match(await page.innerText(dialog), /clock will keep running/i)
+      expect.match(await page.innerText(dialog + ' [data-act=loadReplay]'), /Leave/i)
+      await press(page, 'close')
+      await selected(page, 2)
+      expect.ok(page.url() === invite)
+      return 'The current move kept the queued knight move. Dismissing the import warning kept the live room and both moves.'
     },
   )
   await step(
@@ -245,6 +267,7 @@ export async function online({ page, origin, step, click, act, expect, square, n
       await press(page, 'roomInfo', '#actions')
       expect.ok((await link()) === invite)
       await copy()
+      expect.match(await page.innerText(dialog), /clock will keep running/i)
       await press(page, 'leaveRoom')
       await play(page)
       await resume()
@@ -293,15 +316,19 @@ export async function online({ page, origin, step, click, act, expect, square, n
   )
   await step(
     'Rematch',
-    'Request rematch|Accept rematch|Online during play',
+    'Request rematch|Keep shared replay open|Accept rematch|Online during play',
     'Mutual acceptance starts round two with reversed seats and a fresh board.',
     async () => {
+      await press(guest, 'share', '#actions')
+      const exported = await guest.inputValue('dialog #link')
       await press(page, 'rematch')
       await wait(page, '#actions .pending:disabled')
-      await guest
-        .locator('dialog[open] [data-act=rematch]')
-        .filter({ hasText: 'Accept rematch' })
-        .click()
+      const accept = guest.locator('#actions [data-act=rematch]').filter({ hasText: 'Accept rematch' })
+      await accept.waitFor()
+      await title(guest, 'Share replay')
+      expect.ok((await guest.inputValue('dialog #link')) === exported)
+      await press(guest, 'close')
+      await accept.click()
       await game(guest)
       await game(page)
       expect.equal(await first(page), '63')
@@ -312,6 +339,27 @@ export async function online({ page, origin, step, click, act, expect, square, n
       expect.match(await page.innerText('dialog'), /Round 2/)
       await press(page, 'close')
       return 'The pending button was disabled until acceptance. The host switched to Black in round two with empty history.'
+    },
+  )
+  await step(
+    'Rematch',
+    'Keep review position and keyboard focus on incoming move',
+    'A move from the other player must not interrupt history review.',
+    async () => {
+      for (const sq of ['e2', 'e4']) await tile(guest, sq).click()
+      await selected(page, 1)
+      for (const sq of ['e7', 'e5']) await square(sq)
+      await selected(guest, 2)
+      await selected(page, 2)
+      await click('.move[data-index="1"]')
+      await selected(page, 1)
+      for (const sq of ['g1', 'f3']) await tile(guest, sq).click()
+      await wait(page, '.move[data-index="3"]')
+      await selected(page, 1)
+      expect.equal(await page.locator('.move.current:focus').count(), 1)
+      await page.keyboard.press('End')
+      await selected(page, 3)
+      return 'The third move arrived without changing focus or position. End returned Black to the live game.'
     },
   )
   await step(
@@ -389,6 +437,27 @@ export async function online({ page, origin, step, click, act, expect, square, n
         }),
       { times: 1 },
     )
+  await step(
+    'Room expiry',
+    'Outage followed by expired link',
+    'A retry in the background must remove the invitation retry action once the room is gone.',
+    async () => {
+      await expire(visitor)
+      await visitor.route(
+        '**/api/room',
+        (route) => route.fulfill({ status: 503, json: { error: 'Temporary outage' } }),
+        { times: 1 },
+      )
+      await follow(visitor, origin + '/#room=' + '1'.repeat(32))
+      await wait(visitor, dialog + ' [data-act=retryRoom]')
+      await visitor.evaluate(() => window.dispatchEvent(new Event('online')))
+      await title(visitor, 'Invitation expired')
+      expect.equal(await visitor.locator('[data-act=retryRoom]').count(), 0)
+      await press(visitor, 'play')
+      await play(visitor)
+      return 'A missing room on the automatic retry removed Try again and returned to local play.'
+    },
+  )
   await step(
     'Room expiry',
     'Expired live game → Back to game|Missing invitation → Back to game|Expired pending invitation → Back to game',

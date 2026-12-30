@@ -1,7 +1,7 @@
 import { RoomError, type LiveView, type RoomRequest } from './protocol.ts'
 import { decodeReplay } from './replay.ts'
 import { applyLegal, colorOf, initial } from './engine.ts'
-import { isClock } from './clock.ts'
+import { clockSettings, isClock } from './clock.ts'
 
 export const roomKey = /^[0-9a-f]{32}$/
 
@@ -110,7 +110,7 @@ export function roomView(data: unknown, request: RoomRequest, previous?: LiveVie
       choice(variant, 'once', 'plain', 'pawn') &&
       choice(host, 'w', 'b') &&
       isClock(clock) &&
-      (!previous || clock === previous.clock) &&
+      (!previous || (clock === previous.clock && size === previous.size && variant === previous.variant)) &&
       choice(side, 'w', 'b', null) &&
       choice(turn, 'w', 'b') &&
       integer(asOf) &&
@@ -125,6 +125,10 @@ export function roomView(data: unknown, request: RoomRequest, previous?: LiveVie
       choice(drawOffer, 'w', 'b', null) &&
       choice(rematch, 'w', 'b', null),
   )
+  // Keep the invitation the player reviewed. A public view of a full game
+  // hides the round number, so it may already reflect a later rematch.
+  if (previous?.phase === 'waiting' && (phase === 'waiting' || (side && round === 1)))
+    requireValid(host === previous.host && setup === previous.setup)
   if (request.type === 'create') {
     const options = request.options
     requireValid(
@@ -160,6 +164,13 @@ export function roomView(data: unknown, request: RoomRequest, previous?: LiveVie
     if (reason === 'timeout') requireValid(clock !== 'none' && remaining[turn] === 0 && winner !== turn)
     else requireValid((winner !== null) === choice(reason, 'mate', 'resign'))
   } else requireValid(data.result === null)
+  // An observer sees only the initial time, even in a game in progress.
+  if (!side || clock === 'none' || phase === 'waiting' || phase === 'cancelled') {
+    const { start } = clockSettings(clock)
+    requireValid(remaining.w === start && remaining.b === start)
+  } else if (result?.reason !== 'timeout') {
+    requireValid(remaining.w > 0 && remaining.b > 0)
+  }
   if (!side) {
     requireValid(
       request.type === 'read' &&
@@ -180,9 +191,7 @@ export function roomView(data: unknown, request: RoomRequest, previous?: LiveVie
       const rounds = round - previous.round
       const swapped = rounds % 2 === 1
       requireValid(
-        size === previous.size &&
-          variant === previous.variant &&
-          rounds >= 0 &&
+        rounds >= 0 &&
           rounds <= rev - previous.rev &&
           (side !== previous.side) === swapped &&
           (host !== previous.host) === swapped &&
@@ -190,15 +199,27 @@ export function roomView(data: unknown, request: RoomRequest, previous?: LiveVie
             (rounds > 0 && typeof setup === 'number' && typeof previous.setup === 'number')) &&
           (rounds > 0 || hash.startsWith(previous.hash)),
       )
-      if (rev === previous.rev)
+      // A rematch offer advances rev but leaves the finished round intact.
+      const unchanged = rev === previous.rev
+      if (unchanged || (rounds === 0 && previous.phase === 'finished')) {
         requireValid(
           hash === previous.hash &&
             phase === previous.phase &&
             drawOffer === previous.drawOffer &&
-            rematch === previous.rematch &&
+            (unchanged
+              ? rematch === previous.rematch
+              : rev === previous.rev + 1 && !previous.rematch && rematch !== null) &&
             result?.reason === previous.result?.reason &&
             result?.winner === previous.result?.winner,
         )
+        if (asOf >= previous.asOf || phase === 'finished') {
+          const elapsed = phase === 'playing' && clock !== 'none' ? asOf - previous.asOf : 0
+          requireValid(
+            remaining.w === previous.remaining.w - (turn === 'w' ? elapsed : 0) &&
+              remaining.b === previous.remaining.b - (turn === 'b' ? elapsed : 0),
+          )
+        }
+      }
     }
     // A poll with an unchanged, already validated replay needs no engine work.
     const timeoutDraw = result?.reason === 'timeout' && result.winner === null

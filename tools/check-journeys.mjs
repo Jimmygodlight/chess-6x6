@@ -218,7 +218,7 @@ async function common({ page: p, click, act, square }) {
   )
   await step(
     'History',
-    'First position|Previous move|Next move|Latest position|Move cell|Left and right history keys',
+    'First position|Previous move|Next move|Latest position|Move cell|Left and right history keys|History Home and End',
     'Navigate without altering the saved position or adding moves.',
     async () => {
       await act('new')
@@ -243,11 +243,15 @@ async function common({ page: p, click, act, square }) {
       await at(2)
       await p.keyboard.press('ArrowLeft')
       await at(1)
+      await p.keyboard.press('Home')
+      expect.equal(await q('.move.current').count(), 0)
+      await p.keyboard.press('End')
+      await at(3)
       await p.reload()
       await at(3)
       expect.equal((await saved('game')).hash, hash)
       expect.match(await q('[aria-label^="b4 "]').getAttribute('aria-label'), /White pawn/i)
-      return 'Viewed plies 3, 2, 3, 0, 3, 1, 2, 1. Reload restored ply 3 including en passant and unchanged save.'
+      return 'Buttons and keyboard review reached both ends. Reload restored ply 3 including en passant and unchanged save.'
     },
     'Reuse history nodes and mark current ply',
   )
@@ -301,6 +305,38 @@ async function common({ page: p, click, act, square }) {
       return 'Invalid entry left save intact. Three moves loaded from the copied URL and survived Back, Forward and reload.'
     },
     'Bound input, support Enter and update browser history on successful import',
+  )
+  await step(
+    'Replay',
+    'Watch replay|Pause replay|Resume from review|Stop replay on dialog|Stop at last move',
+    'Advance only on request, respect manual controls and leave the local game untouched.',
+    async () => {
+      const hash = (await saved('game')).hash
+      const watch = q('#actions [data-act=watch]')
+      const current = (ply) => q('.move.current[data-index="' + ply + '"]').waitFor()
+      await watch.click()
+      expect.equal(await q('.move.current').count(), 0)
+      await current(1)
+      expect.equal(await watch.innerText(), 'Pause')
+      await watch.click()
+      expect.equal(await watch.innerText(), 'Watch')
+      await p.waitForTimeout(1500)
+      await current(1)
+      await watch.click()
+      await act('next')
+      await current(2)
+      expect.equal(await watch.innerText(), 'Watch')
+      await watch.click()
+      await act('settings')
+      await p.keyboard.press('Escape')
+      expect.equal(await watch.innerText(), 'Watch')
+      await current(2)
+      await watch.click()
+      await current(3)
+      expect.equal(await watch.innerText(), 'Watch')
+      expect.equal((await saved('game')).hash, hash)
+      return 'Playback restarted from the opening, paused on command, manual navigation and settings, and stopped after three moves.'
+    },
   )
   await step(
     'Replay',
@@ -544,7 +580,7 @@ try {
   const cases = [...readFileSync('src/main.ts', 'utf8').matchAll(/case '([A-Za-z]+)'/g)].map((m) => m[1])
   for (const name of [...cases, 'online', 'onlineFromNew', 'resume', 'retryRoom', 'createInvite'])
     if (name !== 'install') expect.ok(observed.has(name), 'Unexercised action ' + name)
-  expect.deepEqual(statusCounts, { 404: 3, 503: 1 })
+  expect.deepEqual(statusCounts, { 404: 4, 503: 2 })
   expect.deepEqual(problems, [])
   if (process.argv[2])
     writeFileSync(

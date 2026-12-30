@@ -89,6 +89,7 @@ let bot: Worker | undefined
 let botTimer = 0
 let toastTimer = 0
 let resultTimer = 0
+let replayTimer = 0
 let hint = -1
 let puzzle = 0
 let solved = false
@@ -514,22 +515,19 @@ function paintBoard() {
       i === hint ? 'hint' : '',
       pc && moves.some((m) => m.from === i) ? 'movable' : '',
     ].join(' ')
+    let action = ''
+    if (move) {
+      if (move.castle) action = ' castle'
+      else if (pc && colorOf(pc) === current.human && canQueue())
+        action = jump ? ' premove jump if captured' : ' premove if captured'
+      else if (jump) action = pc ? ' jump capture' : ' jump'
+      else if (move === epTarget) action = ' en passant capture'
+      else action = pc ? ' capture' : ' move'
+    }
     const label =
       coord +
       (pc ? ' ' + colors[colorOf(pc)] + ' ' + pieceName[pc.toUpperCase()] : ' empty') +
-      (move
-        ? move.castle
-          ? ' castle'
-          : jump
-            ? pc
-              ? ' jump capture'
-              : ' jump'
-            : move === epTarget
-              ? ' en passant capture'
-              : pc
-                ? ' capture'
-                : ' move'
-        : '') +
+      action +
       (queued && (queued.move.from === i || queued.move.to === i) ? ' premove' : '') +
       (danger ? ' check' : '')
     const mark =
@@ -552,7 +550,9 @@ function paintBoard() {
     if (button.ariaLabel !== label) button.setAttribute('aria-label', label)
     if (button.ariaPressed !== String(choice)) button.setAttribute('aria-pressed', String(choice))
     const index = (focus !== undefined ? i === focus : j === lastRow) ? 0 : -1
-    if (button.tabIndex !== index) button.tabIndex = index
+    // A new button has tabIndex 0 by default but no attribute. The keyboard
+    // handler must find that initial tab stop on the first keypress.
+    if (button.tabIndex !== index || !button.hasAttribute('tabindex')) button.tabIndex = index
     const html = `${prefs.coords && j % size === 0 ? `<small aria-hidden="true" class="rank" data-mark="${coord[1]}"></small>` : ''}
       ${prefs.coords && j >= lastRow ? `<small aria-hidden="true" class="file" data-mark="${coord[0]}"></small>` : ''}
       ${pc ? pieceArt(pc) : ''}${mark}`
@@ -602,9 +602,9 @@ function hero() {
         : textBtn('hint', hint >= 0 ? 'Show answer' : 'Get a hint', 'Lightbulb')
   } else if (mode === 'replay') {
     title = p.legacy ? 'Classic replay' : 'Game replay'
-    desc = `${rulesName(p.variant, p.size)} · ${dimensions(p.size)}. Review moves or continue locally.`
+    desc = `${rulesName(p.variant, p.size)} · ${dimensions(p.size)}. Watch the moves or continue locally.`
     cta = finished()
-      ? textBtn('first', 'Replay moves', 'RotateCcw')
+      ? textBtn('first', 'Go to start', 'RotateCcw')
       : textBtn('continue', 'Play from here', 'Play')
   } else if (mode === 'online' && room?.phase === 'waiting') {
     title = 'Play a friend'
@@ -714,8 +714,12 @@ function actions() {
   }
   if (mode === 'puzzle')
     return `<div class="utility">${textBtn('restartPuzzle', 'Reset', 'RotateCcw')}${textBtn('flip', 'Flip', 'ArrowDownUp')}${textBtn('nextPuzzle', 'Next', 'ArrowRight')}</div>${primary('play', 'Back to game', 'ArrowLeft')}`
-  if (mode === 'replay')
-    return `<div class="utility">${textBtn('flip', 'Flip', 'ArrowDownUp')}${textBtn('share', 'Share', 'Share2')}</div>${primary('play', 'Back to game', 'ArrowLeft')}`
+  if (mode === 'replay') {
+    const watch = replayTimer
+      ? textBtn('watch', 'Pause', 'Pause')
+      : textBtn('watch', 'Watch', 'Play', !current.moves.length)
+    return `<div class="utility">${watch}${textBtn('flip', 'Flip', 'ArrowDownUp')}${textBtn('share', 'Share', 'Share2')}</div>${primary('play', 'Back to game', 'ArrowLeft')}`
+  }
   return `<div class="utility">${textBtn('undo', 'Undo', 'Undo2', !canUndo())}${textBtn('flip', 'Flip', 'ArrowDownUp')}${textBtn('resign', 'Resign', 'Flag', finished() || reviewing() || computerTurn())}</div>
     ${multiplayer ? '<div class="start-actions">' + primary('online', 'Play a friend', 'UsersRound') : ''}
     <button class="primary new-game"  data-act="new" aria-haspopup="dialog" title="Choose board size and start a new game">${icon('Plus', 21)}New game<span class="current-size">${dimensions(position().size)}${icon('ChevronDown', 14)}</span></button>${multiplayer ? '</div>' : ''}`
@@ -751,6 +755,7 @@ function render() {
   const before = document.activeElement as HTMLElement | null
   const restoreAction = before?.closest('main') && before?.dataset.act
   const restorePuzzle = before?.dataset.puzzle
+  const restoreMove = before?.dataset.index
   if (document.body.dataset.theme !== prefs.theme) document.body.dataset.theme = prefs.theme
   document.body.classList.toggle('network-game', multiplayer)
   document.body.classList.toggle('live-game', mode === 'online')
@@ -798,11 +803,17 @@ function render() {
       document
         .querySelector<HTMLElement>('[data-puzzle="' + restorePuzzle + '"]')
         ?.focus({ preventScroll: true })
+    if (restoreMove !== undefined)
+      document
+        .querySelector<HTMLElement>('#history [data-index="' + restoreMove + '"]')
+        ?.focus({ preventScroll: true })
   }
   think()
 }
 
 function go(s: Session, newMode: typeof mode, index = s.moves.length) {
+  clearTimeout(replayTimer)
+  replayTimer = 0
   queued = undefined
   endDrag()
   clearTimeout(resultTimer)
@@ -828,8 +839,21 @@ function puzzleAt(n: number) {
   puzzle = n
   go(puzzleSession(puzzles[puzzle].line), 'puzzle')
 }
-function jumpTo(index: number) {
+function pauseReplay() {
+  if (!replayTimer) return
+  clearTimeout(replayTimer)
+  replayTimer = 0
+  render()
+}
+// Review only changes the visible position. Stop on manual navigation or
+// interruption so playback never advances behind an open dialog or hidden tab.
+function jumpTo(index: number, watch = false) {
   if (index < 0 || index > current.moves.length || mode === 'puzzle') return
+  if (!watch && index === at) return pauseReplay()
+  clearTimeout(replayTimer)
+  replayTimer = watch && mode === 'replay' && index < current.moves.length
+    ? window.setTimeout(() => jumpTo(index + 1, true), 1200)
+    : 0
   clearTimeout(resultTimer)
   queued = undefined
   endDrag()
@@ -886,7 +910,8 @@ function pick(i: number, dragged = false) {
   const waiting = canQueue()
   if (!canPlay() && !waiting) {
     if (reviewing()) notice('Go to the latest move to keep playing.')
-    else if (mode === 'replay') notice('Choose Play from here to continue locally.')
+    else if (mode === 'replay')
+      notice(finished() ? 'Review an earlier move to continue locally.' : 'Choose Play from here to continue locally.')
     else if (solved) notice(revealed ? 'Reset to try this puzzle.' : 'Solved! Choose another puzzle.')
     else if (finished()) finishDialog()
     else if (mode === 'online' && !sending) {
@@ -1006,17 +1031,22 @@ board.addEventListener('click', (e) => {
 })
 board.addEventListener('keydown', (e) => {
   const i = findSquare(e.target)
+  if (!Number.isInteger(i) || e.ctrlKey || e.metaKey || e.altKey) return
   const size = position().size
   const delta: Record<string, number> = { ArrowLeft: -1, ArrowRight: 1, ArrowDown: size, ArrowUp: -size }
-  if (!delta[e.key]) return
+  const edge = e.key === 'Home' || e.key === 'End'
+  if (!edge && !delta[e.key]) return
   e.preventDefault()
-  const n = i + delta[e.key] * (rotated ? -1 : 1)
-  if (n < 0 || n >= position().board.length || Math.abs((n % size) - (i % size)) > 1) return
+  const n = edge
+    ? i - i % size + ((e.key === 'End') !== rotated ? size - 1 : 0)
+    : i + delta[e.key] * (rotated ? -1 : 1)
+  if (n < 0 || n >= position().board.length || (!edge && Math.abs((n % size) - (i % size)) > 1)) return
   board.querySelector('[tabindex="0"]')?.setAttribute('tabindex', '-1')
   squareEl(n).tabIndex = 0
   squareEl(n).focus()
 })
 function openDialog(title: string, body: string) {
+  pauseReplay()
   clearTimeout(resultTimer)
   const scroll = dialog.open ? dialog.querySelector('.invite-options')?.scrollTop : 0
   const before = dialog.contains(document.activeElement) ? (document.activeElement as HTMLElement) : null
@@ -1064,7 +1094,21 @@ dialog.addEventListener('click', (e) => {
 })
 
 const privacyButton = '<button class="privacy-link" data-act="privacy" aria-haspopup="dialog">Privacy policy</button>'
-const onlinePrivacy = `<p class="privacy-note">Games are saved online. ${privacyButton}</p>`
+const inviteStatus = () => navigator.onLine === false
+  ? 'You’re offline. Reconnect to play a friend. Games are saved online.'
+  : 'Games are saved online.'
+const onlinePrivacy = () =>
+  `<p class="privacy-note"><span role="status" data-invite-status>${inviteStatus()}</span> ${privacyButton}</p>`
+// Browser connectivity is a hint. Preserve custom settings and let the
+// server determine reachability even when the browser reports offline.
+if (multiplayer) {
+  const refresh = () => {
+    const status = dialog.querySelector('[data-invite-status]')
+    if (status) status.textContent = inviteStatus()
+  }
+  window.addEventListener('online', refresh)
+  window.addEventListener('offline', refresh)
+}
 
 // Use a separate dialog so reading the policy never submits or resets a form,
 // closes an invite preview, or navigates away from an offline game.
@@ -1147,7 +1191,7 @@ function newDialog() {
         ? `
     <h3>Play as</h3>${choose('color', { w: '<i class="disc white-disc"></i>White', random: icon('Dices', 17) + 'Random', b: '<i class="disc black-disc"></i>Black' }, pickedColor)}
     </div>
-    ${onlinePrivacy}
+    ${onlinePrivacy()}
     ${primary('createInvite', 'Create game link', 'Link2')}`
         : `
     <h3>Opponent</h3>
@@ -1226,6 +1270,8 @@ function help() {
     ${v === 'plain' ? '' : `<h3>Using the jump</h3><p>Tap or drag a piece to a lightning bolt, two squares one way and one across. You can leap over pieces. ${position().setup === 'old' ? 'The landing square must be empty in this saved game.' : 'Land on an empty square or take an opposing piece, including a recapture. You cannot take a king. The power itself does not put a king in check.'} This uses your whole turn. Your piece still attacks normally after landing, so a jump can give or block check.</p>`}
     ${multiplayer ? '<h3>Online games</h3><p>Choose Play a friend and send the link to one person. The first person to join plays the other side. Reopen that link in the same browser to return. Clocks keep running while disconnected. Online games end in a draw after 1,024 turns.</p>' : ''}
     <h3>Mark the board</h3><p>Right-click to circle a square. Drag with the right mouse button to draw an arrow. Only you see these marks. Left-click to clear them.</p>
+    <h3>Keyboard controls</h3>
+    <p>Use arrows to move between squares, Home and End for the edges of a row, and Enter or Space to select. Press F to flip the board, J for jumps and Escape to cancel. Outside the board, use left and right to review moves, Home for the start and End for the latest move.</p>
     <h3>Starting position</h3>
     <p>There is a pawn on every file. ${position().setup === 'old' ? 'This board keeps the original lineup without knights.' : position().size === 8 ? 'Each side has two knights. Castling requires an unmoved king and rook and a safe route for your king.' : position().size === 7 ? 'Each side has one knight. No castling on this board.' : 'No knights or castling on this board.'}</p>
     ${typeof position().setup === 'number' ? '<h3>Chess960</h3><p>Both players start with the same shuffled back rank. Move the king onto your rook to castle. The king ends on c or g and the rook on d or f.</p>' : ''}
@@ -1334,11 +1380,20 @@ async function copy() {
     notice('Replay copied')
   }
 }
+function leavingRoom(r: LiveView) {
+  const resume = temporarySeat(r.id) ? seatWarning : 'You can return through Play a friend in this browser.'
+  if (r.phase === 'waiting') return resume + ' Your invite will stay open.'
+  if (r.phase !== 'playing') return resume
+  return resume + (r.clock !== 'none' ? ' The clock will keep running.' : ' The game will stay open.')
+}
 function importDialog() {
+  const leave = mode === 'online' && room?.side && (playingOnline() || room.phase === 'waiting')
+    ? leavingRoom(room)
+    : ''
   openDialog(
     'Open a replay',
-    '<p>Paste a replay code or link. Your current game will be kept.</p><input maxlength="4096" autocomplete="off" id="openReplay" aria-label="Replay link or code" placeholder="#4o6s.…">' +
-      primary('loadReplay', 'Open replay', 'Play'),
+    `<p>Paste a replay code or link. ${leave || 'Your current game will be kept.'}</p><input maxlength="4096" autocomplete="off" id="openReplay" aria-label="Replay link or code" placeholder="#4o6s.…">` +
+      primary('loadReplay', leave ? 'Leave and open replay' : 'Open replay', 'Play'),
   )
 }
 function openReplay(hash: string, fromForm = false) {
@@ -1509,7 +1564,7 @@ function showGuest(r: LiveView) {
     ${roomDetails(r, side)}
     <p class="desc">${r.variant === 'once' ? (r.setup === 'old' ? 'A rook, bishop or queen may jump like a knight to an empty square once per side.' : 'Each player may move or capture like a knight once with a rook, bishop or queen.') : r.variant === 'pawn' ? 'After losing a pawn, you can jump on your next turn only.' : 'No special power. Pieces move and capture normally.'}</p>
     <p class="desc">${clockDescription(r.clock, true)}</p>
-    ${onlinePrivacy}
+    ${onlinePrivacy()}
     ${primary('join', 'Join game', 'Swords')}`,
   )
 }
@@ -1564,7 +1619,11 @@ function receive(next: LiveView) {
     showGuest(next)
     return
   }
-  if (joining || next.phase === 'finished' || (moved && dialog.querySelector('[data-promote]')))
+  // Update the result dialog on a rematch offer without closing an open
+  // share link, settings or other unrelated dialog.
+  const updateResult = next.phase === 'finished' &&
+    (previous?.phase !== 'finished' || dialog.querySelector('.finish'))
+  if (joining || updateResult || (moved && dialog.querySelector('[data-promote]')))
     dialog.close()
   render()
   if (next.phase === 'waiting') {
@@ -1618,7 +1677,12 @@ async function connect(id?: string) {
       resetPick()
       endDrag()
     }
-    if (state === 'expired' && room) {
+    if (state === 'expired' && !room && dialog.open && dialog.querySelector('[data-act=retryRoom]')) {
+      openDialog(
+        'Invitation expired',
+        '<p>This link is no longer active.</p>' + primary('play', 'Back to game', 'Swords'),
+      )
+    } else if (state === 'expired' && room) {
       promotion = []
       sending = false
       render()
@@ -1754,7 +1818,7 @@ function onlineAction(action: string) {
         'Online game',
         `<p>Round ${room.round} · ${rulesName(room.variant, room.size)}</p>
          ${roomDetails(room, room.side!)}
-         <p class="desc">${temporarySeat(room.id) ? seatWarning : 'Return to this game in the same browser with this link or via Play a friend.'} ${room.phase === 'playing' && room.clock !== 'none' ? 'Your clock keeps running while you’re away.' : ''}</p>
+         <p class="desc">${leavingRoom(room)}</p>
          <input readonly data-invite id="link" aria-label="Game link">
          <div class="choice room-menu">${textBtn('copy', 'Copy link', 'Copy')}${textBtn('leaveRoom', 'Exit game', 'LogOut')}</div>`,
       )
@@ -1765,7 +1829,7 @@ function onlineAction(action: string) {
       if (!room.side || (!playingOnline() && room.phase !== 'waiting')) return false
       openDialog(
         'Leave the board?',
-        `<p>${temporarySeat(room.id) ? seatWarning : 'You can come back through Play a friend in this browser.'} ${room.phase === 'waiting' ? 'Your invite will stay open.' : room.clock !== 'none' ? 'The clock will keep running.' : 'The game will stay open.'}</p>
+        `<p>${leavingRoom(room)}</p>
         <div class="choice">${textBtn('close', 'Stay', 'Swords')}${textBtn(action === 'play' ? 'leaveRoom' : 'leavePuzzles', 'Leave', 'LogOut')}</div>`,
       )
       break
@@ -1969,6 +2033,11 @@ function run(action: string) {
     case 'share':
       share()
       break
+    case 'watch':
+      if (mode !== 'replay' || !current.moves.length) break
+      if (replayTimer) pauseReplay()
+      else jumpTo(reviewing() ? at : 0, true)
+      break
     case 'copy':
       void copy()
       break
@@ -2069,8 +2138,17 @@ document.addEventListener('keydown', (e) => {
   }
   if (e.key.toLowerCase() === 'j') toggleJumps()
   if (e.key.toLowerCase() === 'f') run('flip')
-  if (!board.contains(e.target as Element) && e.key === 'ArrowLeft') jumpTo(at - 1)
-  if (!board.contains(e.target as Element) && e.key === 'ArrowRight') jumpTo(at + 1)
+  if (board.contains(e.target as Element) || mode === 'puzzle' || !current.moves.length) return
+  const historyKeys: Record<string, number> = {
+    ArrowLeft: at - 1, ArrowRight: at + 1, Home: 0, End: current.moves.length,
+  }
+  if (Object.hasOwn(historyKeys, e.key)) {
+    e.preventDefault()
+    jumpTo(historyKeys[e.key])
+  }
+})
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) pauseReplay()
 })
 function route() {
   const match = /^#room=([a-f0-9]{32})$/.exec(location.hash)
