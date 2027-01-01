@@ -1,4 +1,8 @@
 import './style.css'
+import './shell.css'
+import './board.css'
+import './game-panel.css'
+import { materialLead, capturedBy } from './material.ts'
 import policyText from '../PRIVACY.md?raw'
 import { privacyContent } from './privacy.ts'
 import { premoveOptions, resolvePremove } from './premove.ts'
@@ -15,7 +19,6 @@ import horse from './knight.svg'
 import { icon, avatar, emptyHistory, type Icon } from './art.ts'
 import { pieceDefs, pieceArt, pieceName } from './pieces.ts'
 import {
-  capturedPiece,
   captureSquare,
   colorOf,
   inCheck,
@@ -36,6 +39,8 @@ import {
   save,
   read,
   store,
+  themes,
+  isTheme,
   levels,
   colors,
   names,
@@ -113,7 +118,8 @@ let opponent = current.opponent
 let level = current.level
 const settings = read('view')
 const prefs = {
-  theme: settings?.theme === 'sage' || settings?.theme === 'clay' ? settings.theme : 'violet',
+  theme: isTheme(settings?.theme) ? settings.theme : themes[0],
+  compact: settings?.compact === true,
   coords: settings?.coords !== false,
   hints: settings?.hints !== false,
   motion: settings?.motion !== false,
@@ -158,7 +164,16 @@ function updateSoundButton() {
   const b = el('[data-act="audio"]')
   b.setAttribute('aria-pressed', String(prefs.sound))
   b.title = prefs.sound ? 'Mute sounds' : 'Enable sounds'
-  b.innerHTML = icon(prefs.sound ? 'Volume2' : 'VolumeX', 20)
+  b.innerHTML = icon(prefs.sound ? 'Volume2' : 'VolumeX', 20) + '<span class="wide-label">Sound</span>'
+}
+function updateRail() {
+  document.body.classList.toggle('compact', prefs.compact)
+  const button = el('[data-act="rail"]')
+  const label = prefs.compact ? 'Expand menu' : 'Collapse menu'
+  button.setAttribute('aria-label', label)
+  button.setAttribute('aria-expanded', String(!prefs.compact))
+  button.title = label
+  button.innerHTML = icon(prefs.compact ? 'PanelLeftOpen' : 'PanelLeftClose') + '<span>Collapse</span>'
 }
 function changeSound() {
   prefs.sound = !prefs.sound
@@ -206,15 +221,18 @@ el('#app').innerHTML =
   pieceDefs +
   `
   <header><div class="bar">
-    <button class="brand" data-act="play" aria-label="Rankshift Chess"><img alt="" src="${logo}"><span>Rankshift Chess</span></button>
-    <nav aria-label="Game modes">
-      <button data-act="play">${icon('Swords', 19)}Play</button>
-      ${multiplayer ? '<button data-act="online">' + icon('UsersRound', 19) + 'Online</button>' : ''}
-      <button data-act="puzzle">${icon('Puzzle', 18)}Puzzles</button>
+    <button class="brand" data-act="play" aria-label="Rankshift Chess"><img alt="" src="${logo}"><span>Rankshift</span></button>
+    <nav aria-label="Game modes" id="modes">
+      <button data-act="play" aria-label="Play" title="Play">${icon('ChessKnight', 21)}<span>Play</span></button>
+      ${multiplayer ? '<button data-act="online" aria-label="Online" title="Play a friend">' + icon('UsersRound', 20) + '<span>Online</span></button>' : ''}
+      <button data-act="puzzle" aria-label="Puzzles" title="Puzzles">${icon('Puzzle', 19)}<span>Puzzles</span></button>
     </nav>
-    <div class="links"><button data-act="help" aria-label="How to play">${icon('CircleHelp', 19)}<span>How to play</span></button>
-      <button class="sound" aria-label="Game sounds" data-act="audio"></button>
-      ${btn('settings', 'Settings', 'Settings', false, 21)}
+    <div class="links">
+      <button class="wide-only" data-act="replayMenu" aria-label="Open replay" title="Open replay" aria-haspopup="dialog">${icon('Clapperboard', 21)}<span>Open replay</span></button>
+      <button data-act="help" aria-label="How to play" title="How to play">${icon('BookOpen', 19)}<span>How to play</span></button>
+      <button class="sound" aria-label="Sound" data-act="audio"></button>
+      <button class="icon-btn" data-act="settings" aria-label="Settings" title="Settings">${icon('Settings', 21)}<span class="wide-label">Settings</span></button>
+      <button class="wide-only" data-act="rail" aria-controls="modes"></button>
     </div>
   </div></header>
   <h1 class="sr">Rankshift Chess</h1>
@@ -232,6 +250,7 @@ el('#app').innerHTML =
   </main>`
 
 updateSoundButton()
+updateRail()
 const board = el('#board')
 const clearMarks = setupAnnotations(board)
 const position = () => current.positions[at]
@@ -436,11 +455,10 @@ function playerInfo(side: Color) {
         : isBot
           ? 'Knight Bot'
           : 'You'
-  const captured = current.moves.slice(0, at).flatMap((m, i) => {
-    const before = current.positions[i]
-    const taken = capturedPiece(before, m)
-    return before.turn === side && taken ? [taken] : []
-  })
+  const captured = capturedBy(current, side, at)
+  const lead = materialLead(p, side)
+  const tally = lead > 0 ? `<span class="advantage">+${lead}</span>` : ''
+  const captureLabel = `${captured.length} captured` + (lead > 0 ? `, ${colors[side]} ahead by ${lead} in material` : '')
   const ready = p.rights[side]
   const label = ready ? 'Jump ready' : p.variant === 'once' ? 'Jump used' : 'No jump'
   const skills =
@@ -450,7 +468,7 @@ function playerInfo(side: Color) {
   const turn = active ? `<span class="turn">${status()}</span>` : ''
   return `<div class="portrait ${active ? 'active' : ''}">${avatar(isBot ? 'bot' : side)}</div>
     <div class="identity"><div class="nameplate"><strong>${name}</strong>${skills}${turn}</div>
-    ${captured.length ? `<div class="captured" role="group" aria-label="${captured.length} captured">${captured.map(pieceArt).join('')}</div>` : ''}</div>
+    ${captured.length || tally ? `<div class="captured" role="group" aria-label="${captureLabel}">${captured.map(pieceArt).join('')}${tally}</div>` : ''}</div>
     ${p.variant === 'plain' ? '' : `<span class="badge ${ready ? 'ready' : ''}" aria-label="${colors[side]} ${label}">${icon('ChessKnight', 17)}<span>${label}</span></span>`}${mode === 'online' && room && room.clock !== 'none' ? `<time class="timer" aria-label="${colors[side]} clock" data-clock="${side}"></time>` : ''}`
 }
 
@@ -503,12 +521,14 @@ function paintBoard() {
     const danger = check && pc === (p.turn === 'w' ? 'K' : 'k')
     const last = previous && (previous.from === i || previous.to === i)
     const jump = move?.jump
+    const conditional = move && !move.castle && pc && colorOf(pc) === current.human && canQueue()
     const cls = [
       'sq',
       ((j % size) + size - Math.floor(j / size)) % 2 ? 'dark' : 'light',
       last ? 'last' : '',
       queued && (queued.move.from === i || queued.move.to === i) ? 'queued' : '',
       choice ? 'chosen' : '',
+      conditional ? 'conditional' : '',
       danger ? 'check' : '',
       prefs.hints && i === epPawn ? 'ep-victim' : '',
       source ? 'eligible' : '',
@@ -518,7 +538,7 @@ function paintBoard() {
     let action = ''
     if (move) {
       if (move.castle) action = ' castle'
-      else if (pc && colorOf(pc) === current.human && canQueue())
+      else if (conditional)
         action = jump ? ' premove jump if captured' : ' premove if captured'
       else if (jump) action = pc ? ' jump capture' : ' jump'
       else if (move === epTarget) action = ' en passant capture'
@@ -748,6 +768,18 @@ function renderHistory() {
 }
 const seatWarning =
   'Storage unavailable. Your seat is temporary. Keep this tab open and avoid reloading.'
+
+function centerCurrentMove() {
+  const target = document.querySelector<HTMLElement>('.move.current')
+  if (!target) return
+  const list = el('.scrollbar')
+  list.scrollTop = target.offsetTop - (list.clientHeight - target.offsetHeight) / 2
+}
+// A change of orientation or rail width can shrink the visible move list
+// without changing the position. Leave the page itself at its scroll offset.
+if (typeof ResizeObserver !== 'undefined')
+  new ResizeObserver(centerCurrentMove).observe(el('#history'))
+
 function render() {
   const warn = el('#seatWarning')
   warn.hidden = !(multiplayer && mode === 'online' && room?.side && temporarySeat(room.id))
@@ -789,11 +821,7 @@ function render() {
   paintPanel('#hero', hero())
   renderHistory()
   paintPanel('#actions', actions())
-  const target = document.querySelector<HTMLElement>('.move.current')
-  if (target) {
-    const container = el('.scrollbar')
-    container.scrollTop = target.offsetTop - container.clientHeight / 2 + 18
-  }
+  centerCurrentMove()
   if (before && !before.isConnected && !dialog.open) {
     if (restoreAction)
       document
@@ -1235,7 +1263,7 @@ function levelDialog() {
 }
 function options() {
   const swatches = Object.fromEntries(
-    ['violet', 'sage', 'clay'].map((color) => [color, `<i class="palette ${color}"></i>` + color]),
+    themes.map((color) => [color, `<i class="palette ${color}"></i>` + color]),
   )
   openDialog(
     'Settings',
@@ -2041,6 +2069,12 @@ function run(action: string) {
     case 'copy':
       void copy()
       break
+    case 'rail':
+      prefs.compact = !prefs.compact
+      saved('Settings', store('view', prefs))
+      updateRail()
+      break
+    case 'replayMenu':
     case 'import':
       importDialog()
       break
@@ -2094,7 +2128,7 @@ document.addEventListener('click', (event) => {
     if (option === 'opponent') opponent = val as 'local' | 'bot'
     if (option === 'difficulty') level = val as Level
     if (option === 'color') pickedColor = val as typeof pickedColor
-    if (option === 'theme') {
+    if (option === 'theme' && isTheme(val)) {
       prefs.theme = val
       saved('Settings', store('view', prefs))
       render()

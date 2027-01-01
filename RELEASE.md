@@ -21,6 +21,12 @@ git diff --check
 
 The last web build selects multiplayer. Keep a separate copy of the earlier Pages output for a static site. Check the version and SHA-256 manifest before distributing archives. Rebuild and review generated files after changes. Publish only the reviewed release tree. Keep local Git backups, credentials, logs and game data private.
 
+### Layout checks
+
+Run `npm run multiplayer` and then `npm run test:layout` for a focused check. The full `npm run test:ui` suite also runs this test on pull requests, pushes to main and the weekly GitHub workflow. It opens a disposable game, checks the default palette and the visible area of each square, then plays a 31-ply line and reviews it across six viewport sizes.
+
+When changing the navigation breakpoint, verify the expanded and collapsed menu, both player bars and the actions at either side of the boundary. Include a phone rotation with a selected move in a long history. Update test expectations only for intentional design changes.
+
 ## Privacy before publication
 
 - Check [PRIVACY.md](PRIVACY.md) against the deployed provider, actual logs, retention, backups and processing locations. Publish the operator's identity and a monitored private contact for privacy requests. The default notice directs players to the operator through their invitation contact. Never ask for seat keys or post private links in GitHub issues.

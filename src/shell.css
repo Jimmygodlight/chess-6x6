@@ -1,0 +1,286 @@
+/* The narrow header stays in the normal flow. A desktop rail reserves
+   its own column, including when the game is in review or puzzle mode. */
+.bar .wide-only,
+.bar .wide-label {
+  display: none;
+}
+nav .i-ChessKnight {
+  fill: #a6d3692b;
+  stroke-width: 2;
+}
+.nameplate strong,
+.turn {
+  white-space: nowrap;
+}
+.captured {
+  align-items: center;
+  overflow: hidden;
+}
+.captured .man {
+  margin-right: -4px;
+}
+.captured .man:last-of-type {
+  margin-right: 0;
+}
+.advantage {
+  flex: none;
+  color: #e1e1da;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: -0.3px;
+  margin-inline-start: 4px;
+  font-variant-numeric: tabular-nums;
+}
+.badge {
+  border-radius: 7px;
+}
+.timer {
+  border-radius: 7px;
+  font-weight: 750;
+  letter-spacing: -0.5px;
+}
+.timer.ticking:not(.urgent) {
+  background: #f7f7ef;
+  color: #21221d;
+}
+.modal .choice[aria-label='theme'] {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.choice[aria-label='theme'] button {
+  flex-direction: column;
+  padding: 9px 2px;
+}
+.choice[aria-label='theme'] .palette {
+  width: 36px;
+  height: 24px;
+  border-radius: 4px;
+}
+@media (max-width: 540px) {
+  .advantage {
+    font-size: 12px;
+  }
+  .captured .man {
+    margin-right: -6px;
+  }
+}
+
+/* In wide windows constrain the moves panel to the board plus both
+   player strips. Adding moves scrolls the list, never the play area. */
+@media (min-width: 861px) and (min-height: 600px) {
+  body {
+    --rail: 0px;
+    --side: clamp(306px, 31vw, 354px);
+    --gap: clamp(18px, 2vw, 32px);
+    --seat: clamp(38px, 5.25dvh, 48px);
+    --space: clamp(8px, 1.15dvh, 12px);
+    --padding: clamp(12px, 2.35dvh, 28px);
+    --players: calc(2 * (var(--seat) + var(--space)));
+    --board: min(
+      860px,
+      100dvh - var(--bar) - var(--players) - var(--padding) * 2,
+      100vw - var(--rail) - var(--gap) - var(--side) - 44px
+    );
+  }
+  main {
+    --strip: 0px;
+    grid-template-rows: var(--strip) calc(var(--board) + var(--players) - var(--strip));
+    row-gap: 0;
+    padding-block: var(--padding);
+  }
+  main:has(#liveStrip:not([hidden])) {
+    --strip: 56px;
+  }
+  #liveStrip:not([hidden]) {
+    position: static;
+    grid-area: 1 / 2;
+    align-self: start;
+    transform: none;
+    justify-content: center;
+    box-shadow: none;
+    border-radius: 8px;
+    font-size: 13px;
+    padding: 6px;
+    gap: 6px;
+  }
+  .playfield {
+    grid-area: 1 / 1 / -1;
+    gap: var(--space);
+  }
+  .player {
+    height: var(--seat);
+  }
+  .avatar {
+    height: calc(var(--seat) - 2px);
+    width: calc(var(--seat) - 2px);
+  }
+  .player .portrait.active {
+    box-shadow: 0 0 0 2px var(--background), 0 0 0 4px #a6d369;
+  }
+  .player .level {
+    font-size: 13px;
+    padding: 5px 9px;
+  }
+  .badge {
+    border: 0;
+    padding: 7px 10px;
+  }
+  aside {
+    grid-area: 2 / 2;
+  }
+}
+
+@media (min-width: 1100px) and (min-height: 640px) {
+  body {
+    --bar: 0px;
+    --rail: clamp(184px, 14.5vw, 226px);
+    --side: clamp(328px, 26.8vw, 394px);
+  }
+  body.compact {
+    --rail: 72px;
+  }
+  #app {
+    margin-left: var(--rail);
+  }
+  header {
+    position: fixed;
+    inset: 0 auto 0 0;
+    width: var(--rail);
+    border: none;
+    background: #1e1e1c;
+    z-index: 1;
+  }
+  header .bar {
+    height: 100%;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0;
+    padding: 0 12px 14px;
+    overflow-y: auto;
+    scrollbar-width: thin;
+  }
+  .brand {
+    height: clamp(78px, 10.5vh, 100px);
+    flex: none;
+    justify-content: flex-start;
+    gap: 7px;
+    padding: 0 5px;
+    font-size: clamp(23px, 1.82vw, 28px);
+    font-weight: 730;
+    letter-spacing: -0.9px;
+  }
+  .brand img {
+    width: 39px;
+  }
+  .bar nav,
+  .bar .links {
+    flex-direction: column;
+    align-items: stretch;
+    height: auto;
+    margin: 0;
+    gap: 4px;
+  }
+  .bar nav {
+    padding-bottom: 14px;
+    margin-bottom: 14px;
+    border-bottom: 1px solid #ffffff13;
+  }
+  .bar .links {
+    flex: 1;
+  }
+  .bar nav button,
+  .bar .links button {
+    position: relative;
+    display: flex;
+    flex: none;
+    margin: 0;
+    width: 100%;
+    height: 48px;
+    justify-content: flex-start;
+    padding: 0 14px;
+    gap: 13px;
+    color: #e8e8e2;
+    font: 600 16px 'DM Sans', sans-serif;
+    border-radius: 8px;
+    letter-spacing: -0.25px;
+    white-space: nowrap;
+  }
+  .bar nav button {
+    font: 610 18px Outfit, sans-serif;
+    height: 52px;
+  }
+  body:not(.compact) .bar .links .wide-label {
+    display: inline;
+  }
+  .bar button:focus-visible {
+    outline-offset: -2px;
+  }
+  .bar nav .icon,
+  .bar .links .icon {
+    width: 24px;
+    height: 24px;
+  }
+  .bar nav .i-ChessKnight {
+    color: var(--lime);
+  }
+  .bar nav .i-UsersRound {
+    color: #86c5ef;
+    fill: #86c5ef36;
+  }
+  .bar nav .i-Puzzle {
+    color: #f4ba5c;
+    fill: #f4ba5c40;
+  }
+  .bar .i-Clapperboard {
+    color: #b5a4ec;
+  }
+  .bar .i-BookOpen {
+    color: #e29673;
+  }
+  .bar nav .active {
+    color: var(--lime);
+    background: #a6d3691a;
+  }
+  .bar nav .active:after,
+  .bar .links .icon-btn:before {
+    content: none;
+  }
+  .bar nav button:hover,
+  .bar .links button:hover {
+    background: #ffffff12;
+    color: white;
+  }
+  .bar .links .sound {
+    margin-top: auto;
+  }
+  .bar .links button:nth-last-child(-n+3) {
+    font-size: 15px;
+    height: 44px;
+    color: #c1c1b9;
+  }
+  .bar .links button:nth-last-child(-n+3) .icon {
+    width: 21px;
+    height: 21px;
+  }
+  body:not(.compact) .bar .sound::after {
+    content: '';
+    margin-left: auto;
+    height: 18px;
+    width: 30px;
+    border-radius: 12px;
+    background: radial-gradient(circle at 9px 50%, #f6f6ef 5px, transparent 6px), #555551;
+  }
+  body:not(.compact) .bar .sound[aria-pressed='true']::after {
+    background: radial-gradient(circle at 21px 50%, #f6f6ef 5px, transparent 6px), #6b903d;
+  }
+  .compact .bar button {
+    justify-content: center;
+    padding: 0;
+  }
+  .compact .bar button span {
+    display: none;
+  }
+  #notice {
+    left: calc(50% + var(--rail) / 2);
+  }
+}

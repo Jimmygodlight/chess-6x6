@@ -6,7 +6,7 @@ Open [Rankshift.xcodeproj](Rankshift.xcodeproj) in Xcode 16 or later. Select **R
 | --- | --- |
 | Display name | Rankshift Chess |
 | Bundle identifier | `com.jimmygodlight.rankshiftchess` |
-| Version | 0.3.6, build 7 |
+| Version | 0.3.7, build 8 |
 | Platforms | iPhone and iPad, iOS 16 or later |
 | Signing | No team selected or credentials included |
 
@@ -64,7 +64,7 @@ Before distribution, test on an iPhone and iPad in airplane mode. Check rotation
 
 For a device build, select your own team under **Signing & Capabilities** and verify the bundle identifier is available to that team. App Store distribution also needs a signed archive, a store listing, privacy disclosures and Apple review. This project includes no signing identities or provisioning profiles.
 
-## Recovery checks for version 0.3.6
+## Recovery checks for version 0.3.7
 
 - If a board fails to load within 15 seconds, use **Try again**. A WebKit process exit retries automatically once within a 30-second window.
 - Opening a replay from Files can be cancelled. A 15-second deadline dismisses a stuck import. A late result must never replace a newer selection.

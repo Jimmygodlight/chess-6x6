@@ -1,7 +1,7 @@
 {
   "name": "rankshift-chess",
   "private": true,
-  "version": "0.3.6",
+  "version": "0.3.7",
   "type": "module",
   "engines": {
     "node": "24.x"
@@ -25,11 +25,12 @@
     "check:rollback": "node tools/check-rollback.mjs",
     "test:journeys": "node tools/check-journeys.mjs",
     "test:accessibility": "node tools/check-accessibility.mjs",
+    "test:layout": "node tools/check-layout.mjs",
     "test:offline": "node tools/check-offline.mjs",
     "measure": "node tools/check-performance.mjs",
     "test:deployment": "node tools/check-deployment.mjs",
     "test:chess": "node --test test/engine.test.ts test/premove.test.ts test/chess-benchmarks.test.ts",
-    "test:ui": "npm run test:browser && npm run test:journeys && npm run test:accessibility && npm run test:offline",
+    "test:ui": "npm run test:layout && npm run test:browser && npm run test:journeys && npm run test:accessibility && npm run test:offline",
     "build:local": "npm run check && vite build --base=./ && node tools/static.mjs",
     "check:cloudflare": "node tools/deploy-cloudflare.mjs wrangler.jsonc --dry-run",
     "deploy": "npm run release:check && node tools/deploy-cloudflare.mjs wrangler.jsonc",
@@ -50,6 +51,11 @@
     "@fontsource-variable/outfit": "5.3.1",
     "@vercel/blob": "3.0.1",
     "lucide": "1.96.0"
+  },
+  "overrides": {
+    "miniflare": {
+      "ws": "8.23.4"
+    }
   },
   "packageManager": "npm@11.19.1"
 }

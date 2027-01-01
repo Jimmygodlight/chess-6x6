@@ -151,7 +151,33 @@ async function common({ page: p, click, act, square }) {
     },
     'Load and decode only requested samples with bounded network wait',
   )
-  for (const name of ['clay', 'sage', 'violet'])
+  await step(
+    'Navigation',
+    'Compact sidebar|Restore sidebar after reload|Expand sidebar|Open replay from sidebar',
+    'A narrower menu leaves the board accessible and accepts keyboard activation.',
+    async () => {
+      const rail = q('[data-act=rail]')
+      const fullWidth = (await q('header').boundingBox()).width
+      await act('rail')
+      expect.equal(await rail.getAttribute('aria-expanded'), 'false')
+      expect.ok((await q('header').boundingBox()).width < fullWidth)
+      await p.reload()
+      expect.equal(await rail.getAttribute('aria-expanded'), 'false')
+      expect.ok(await q('nav [data-act=play]').isVisible())
+      expect.ok(await q('.bar').evaluate((bar) =>
+        bar.scrollWidth <= bar.clientWidth + 1 &&
+        [...bar.querySelectorAll('button')].every(b => b.scrollWidth <= b.clientWidth + 1)))
+      expect.equal(await p.locator('.bar button span:visible').count(), 0)
+      await act('replayMenu')
+      expect.equal(await q('#openReplay:focus').count(), 1)
+      await p.keyboard.press('Escape')
+      await rail.press('Enter')
+      expect.equal(await rail.getAttribute('aria-expanded'), 'true')
+      expect.equal((await q('header').boundingBox()).width, fullWidth)
+      return 'Menu size survived reload, Open replay focused its input and Enter restored full navigation.'
+    },
+  )
+  for (const name of ['clay', 'sage', 'violet', 'grove'])
     await step(
       'Settings',
       'Theme ' + name,
@@ -229,10 +255,16 @@ async function common({ page: p, click, act, square }) {
       const at = async (i) =>
         expect.equal(await p.locator('.move.current[data-index="' + i + '"][aria-current]').count(), 1)
       await at(3)
+      expect.equal(await q('#player .advantage').textContent(), '+1')
+      expect.equal(await p.locator('#opponent .advantage').count(), 0)
       await act('prev')
       await at(2)
+      expect.equal(await p.locator('.advantage').count(), 0)
       await act('next')
       await at(3)
+      await act('flip')
+      expect.equal(await q('#opponent .advantage').textContent(), '+1')
+      await act('flip')
       await act('first')
       expect.equal(await q('.move.current').count(), 0)
       await act('last')

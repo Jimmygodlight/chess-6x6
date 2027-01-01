@@ -1,0 +1,334 @@
+/* The same palette drives the board, the theme swatch and the lesson. */
+body,
+[data-theme='grove'],
+.grove {
+  --pale: #eeeed3;
+  --deep: #779758;
+  --coord: #48612f;
+  --coord2: #152515;
+}
+[data-theme='violet'],
+.violet {
+  --pale: #e3def1;
+  --deep: #9685be;
+  --coord: #56416f;
+  --coord2: #241732;
+}
+[data-theme='sage'],
+.sage {
+  --pale: #e3ebd8;
+  --deep: #7e9b82;
+  --coord: #3e5945;
+  --coord2: #142517;
+}
+[data-theme='clay'],
+.clay {
+  --pale: #f9e5ce;
+  --deep: #bb8469;
+  --coord: #7c4028;
+  --coord2: #331507;
+}
+
+#board {
+  --cell: calc(var(--board) / var(--size));
+  --ring: clamp(2px, calc(var(--cell) * 0.04), 4px);
+  aspect-ratio: 1;
+  display: grid;
+  grid-template: repeat(var(--size), 1fr) / repeat(var(--size), 1fr);
+  width: 100%;
+  border-radius: 6px;
+  overflow: hidden;
+  isolation: isolate;
+  box-shadow:
+    0 1px 3px #1114094d,
+    0 8px 24px #11140924;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.sq {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  gap: 0;
+  min-width: 0;
+  min-height: 0;
+  cursor: default;
+}
+.sq.light {
+  --marker: #121a0d80;
+  background: var(--pale);
+  color: var(--coord);
+}
+.sq.dark {
+  --marker: #0b13079b;
+  background: var(--deep);
+  color: var(--coord2);
+}
+.sq small {
+  /* Pull labels towards the corners on compact boards, clear of the pieces. */
+  --inset: clamp(1px, 17% - 0.7em, 4.5%);
+  position: absolute;
+  font-size: clamp(7px, calc(var(--cell) * 0.15), 15px);
+  font-weight: 800;
+  line-height: 1;
+  pointer-events: none;
+}
+.sq small::after {
+  content: attr(data-mark);
+}
+.rank {
+  top: 4%;
+  left: var(--inset);
+}
+.file {
+  bottom: 4%;
+  right: var(--inset);
+}
+
+/* Keep board information visible when selecting or hovering a checked king. */
+.sq::before {
+  position: absolute;
+  inset: 0;
+  content: '';
+  pointer-events: none;
+}
+.sq.movable,
+.sq:has(.dot, .jump, .capture, .ep) {
+  cursor: pointer;
+}
+.sq.last::before {
+  background-color: #ffda4a94;
+}
+.sq.hint::before,
+.sq.eligible::before {
+  background-color: #bdff944d;
+  box-shadow: inset 0 0 0 var(--ring) #326c38;
+}
+.sq.chosen::before {
+  background-color: #c8ef65d9;
+  box-shadow: inset 0 0 0 var(--ring) #466b1f;
+}
+.sq.queued::before {
+  background-color: #ff7b7fb8;
+  box-shadow: inset 0 0 0 var(--ring) #a43241;
+}
+.sq.check::before,
+.sq.mistake::before {
+  background-image: radial-gradient(circle, #ff9d85 10%, #e74435e0 45%, transparent 73%);
+}
+.sq:is(.queued, .check, .mistake) small {
+  color: #291714;
+}
+.sq.ep-victim::before {
+  box-shadow: inset 0 0 0 var(--ring) #ba4621;
+}
+.sq.over::before {
+  box-shadow: inset 0 0 0 var(--ring) #183710c7;
+}
+.sq:focus-visible {
+  outline: none;
+}
+/* Draw the focus ring on the highlight so it stays visible after selection. */
+.sq:focus-visible::before {
+  outline: var(--ring) solid #133b75;
+  outline-offset: calc(-1 * var(--ring));
+  box-shadow: inset 0 0 0 calc(var(--ring) + 2px) #fff;
+}
+
+/* Shared artwork for pieces on the board, in the move list and in dialogs. */
+.piece-definitions {
+  position: absolute;
+}
+.man {
+  pointer-events: none;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.man.white {
+  --outline: #282825;
+  --face: #fffef7;
+  --shade: #d4d2c9;
+  --shine: #fff;
+  --line: #3a3933;
+}
+.man.black {
+  --outline: #111416;
+  --face: #35383b;
+  --shade: #1e2125;
+  --shine: #747a7e;
+  --line: #a1a7a8;
+}
+.captured .man.black,
+.move .man.black,
+.choices .man.black {
+  --outline: #b5b9b5;
+  --face: #333634;
+  --shade: #202220;
+}
+.shade {
+  stroke: none;
+  fill: var(--shade);
+}
+.ridge,
+.glint {
+  stroke: var(--line);
+  fill: none;
+  stroke-linecap: round;
+  stroke-width: 3.4;
+}
+.ridge.bishop-cut {
+  stroke-width: 5;
+}
+.glint {
+  stroke: var(--shine);
+  stroke-width: 3.8;
+}
+.sq .man {
+  width: 94%;
+  height: 94%;
+  position: absolute;
+  top: 2%;
+  left: 3%;
+  z-index: 1;
+  filter: drop-shadow(0 clamp(1px, calc(var(--cell) * 0.026), 3px) 0.6px #17190638);
+  transition: transform 140ms ease;
+}
+.sq.dragging .man {
+  opacity: 0.25;
+}
+.ghost {
+  position: fixed;
+  pointer-events: none;
+  z-index: 20;
+  transform: translate(-50%, -58%) scale(1.08);
+  height: auto;
+  filter: drop-shadow(0 6px 5px #1216085c);
+}
+@media (hover: hover) {
+  .sq.movable:hover > .man {
+    transform: translateY(-2.5%);
+  }
+  .sq.movable:hover:not(.last, .chosen, .eligible, .hint, .queued)::before {
+    background-color: #ffffff26;
+  }
+}
+
+/* A dashed ring marks a premove that depends on a friendly piece being taken. */
+.sq .dot,
+.sq .jump,
+.sq .capture,
+.sq.conditional:has(.jump)::after {
+  position: absolute;
+  border-radius: 50%;
+  aspect-ratio: 1;
+  pointer-events: none;
+}
+.sq .dot {
+  width: 25%;
+  background: var(--marker);
+}
+.sq .capture,
+.sq.conditional:has(.jump)::after {
+  width: 96%;
+  border: clamp(2px, calc(var(--cell) * 0.06), 6px) solid var(--marker);
+}
+.sq.conditional .capture,
+.sq.conditional:has(.jump)::after {
+  content: '';
+  box-sizing: border-box;
+  border-style: dashed;
+  border-color: #782238;
+}
+.sq .jump {
+  background: var(--lime);
+  color: #17210e;
+  width: 37%;
+  display: grid;
+  place-items: center;
+  box-shadow: 0 1px 3px #1927134d;
+  border: clamp(1px, calc(var(--cell) * 0.025), 2px) solid #17210e;
+}
+.jump .icon {
+  width: 68%;
+  height: 68%;
+  fill: currentColor;
+}
+.sq:has(.man) .jump {
+  top: 4%;
+  right: 4%;
+  z-index: 2;
+  width: 32%;
+}
+.sq .ep {
+  position: absolute;
+  z-index: 2;
+  display: flex;
+  justify-content: center;
+  max-width: 96%;
+  background: #17210e;
+  border: 0.12em solid var(--lime);
+  border-radius: 20px;
+  padding: 0.1em 0.28em;
+  color: #f2ffd9;
+  font-size: clamp(6px, calc(var(--cell) * 0.22), 15px);
+  font-weight: 750;
+  line-height: 1.25;
+  letter-spacing: -0.025em;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+/* The checkerboard and two sets of SVG silhouettes encode game state. */
+@media (forced-colors: active) {
+  #board,
+  .man,
+  .palette {
+    forced-color-adjust: none;
+  }
+}
+
+/* Board feedback */
+.sq.flying {
+  z-index: 5;
+}
+.effect {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 3;
+}
+.sq.flying > .man {
+  z-index: 2;
+}
+.sq.threatened {
+  z-index: 4;
+}
+.sq .victim {
+  z-index: 1;
+}
+.sq .shock,
+.sq .alarm {
+  inset: 8%;
+  border: 3px solid #f4ffcf;
+  border-radius: 50%;
+}
+.sq .alarm {
+  border-color: #ff576d;
+  box-shadow: 0 0 12px #ed306c88;
+}
+.sq .spark {
+  inset: 50% auto auto 50%;
+  width: 7%;
+  height: 7%;
+  border-radius: 2px;
+  box-shadow: 0 0 4px #49396f35;
+}
+.sq .star {
+  width: 13%;
+  height: 13%;
+  clip-path: polygon(50% 0, 63% 36%, 100% 50%, 63% 64%, 50% 100%, 37% 64%, 0 50%, 37% 36%);
+}

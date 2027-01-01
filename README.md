@@ -1,4 +1,4 @@
-# Rankshift Chess · 0.3.6
+# Rankshift Chess · 0.3.7
 
 [Play the existing public game (0.3.1)](https://one-knight-only-play.elated-basil-3696.chatgpt.site/) · [Hosted build and migration notes](hosting/README.md) · [Privacy policy](PRIVACY.md)
 
@@ -25,6 +25,12 @@ The **Rules** menu works independently of board size and back rank.
 - **Plain Six**, **Plain Seven** and **Classic chess** disable the special power. Conventional knights can always make their normal moves without using a power.
 
 All new games allow double pawn openings, immediate en passant, promotion, check and mate. Promotion to a knight is available on 7×7 and 8×8. House rules include automatic draws for threefold repetition, stalemate, bare kings, a single minor piece versus king and 60 consecutive half-moves without a capture or pawn move. Multiplayer also caps matches at 1,024 half-moves. These draw rules differ from tournament chess.
+
+## Board and controls
+
+The desktop menu can collapse to icons. On a phone or a smaller window, use the top navigation and find **Open a replay** in Settings. **Settings → Board theme** switches between Grove, Violet, Sage and Clay. The game remembers the menu size and theme in this browser.
+
+Captured pieces appear under the player who took them. A positive number shows the material lead in the displayed position. Pawns count for one point, knights and bishops for three, rooks for five and queens for nine. Promotions change the total. Jump powers have no point value.
 
 ## Premoves and takebacks
 

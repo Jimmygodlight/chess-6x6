@@ -8,7 +8,8 @@ const plinth = `
   <path class="glint" d="M30 73H47"/>
 `
 const collar = `<rect x="30" y="46" width="40" height="8" rx="4"/>
-<path class="shade" d="M35 52H65Q68 52 68 48L60 48L57 50H33Z"/>`
+<path class="shade" d="M35 52H65Q68 52 68 48L60 48L57 50H33Z"/>
+<path class="glint" d="M35 50H48"/>`
 const stem = `
   <path d="M36 51Q36 62 27 69H73Q64 62 64 51Z"/>
   <path class="shade" d="M53 67Q59 63 58 53L62 54Q63 63 68 67Z"/>
@@ -16,9 +17,9 @@ const stem = `
 `
 const pawn = `
   <path d="M37 46A16 16 0 1 1 63 46Q57 51 60 56C61 63 68 70 73 75L75 79Q79 80 79 84V89H21V84Q21 81 25 79L27 75C33 69 39 62 40 56Q43 50 37 46Z"/>
-  <path class="shade" d="M53 20C66 35 49 49 41 46Q51 54 48 64L41 77H72C63 66 55 60 58 50Q60 46 63 41Q68 28 53 20Z"/>
+  <path class="shade" d="M53 23A14 14 0 0 1 61.4 44.8Q56 51 58 56C59 62 65 69 71 77H41L48 64Q51 54 41 46C51 48 65 35 53 23Z"/>
   <path class="shade" d="M23 84H68V80H74Q78 81 77 87H23Z"/>
-  <path class="ridge" d="M26 79H74M38 51H62" />
+  <path class="ridge" d="M26 79H74M40 51H60"/>
   <path class="glint" d="M40 31Q42 26 47 25M44 60Q43 64 39 69"/>
 `
 const rook = `
@@ -49,7 +50,7 @@ const queen = `
 const king = `
   ${stem}
   <path d="M50 8V25M42 15H58" fill="none" stroke-width="10" stroke-linecap="round"/>
-  <path d="M50 8V25M42 15H58" fill="none" stroke="var(--face)" stroke-width="3.3" stroke-linecap="round"/>
+  <path class="glint" d="M50 8V25M42 15H58"/>
   <path d="M33 51L22 39C15 25 33 20 42 29Q49 34 50 42Q52 33 59 29C73 20 84 31 78 39L67 51Z"/>
   <path class="shade" d="M33 48L23 37Q36 45 63 39Q75 37 74 28C82 34 74 40 66 48Z"/>
   <path d="M50 45Q35 30 50 22Q65 30 50 45Z"/>

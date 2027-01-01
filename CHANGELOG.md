@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.3.7 · Board and navigation
+
+- Give the board more room, add a collapsible desktop menu and keep the compact header on phones. Use Grove for new players and retain saved themes.
+- Update the original piece artwork, jump banner and move controls. Keep the highlighted move in view on rotation and long histories inside the panel.
+- Group captures by piece type and show the material lead for the position under review. Keep promotions, en passant, special jumps and Chess960 castling accurate.
+- Run responsive layout checks in the existing automated browser suite. Refresh the offline iOS board for build 8. No room, account or replay migration is required.
+- Pin Miniflare’s development dependency `ws` to 8.23.4 to address the denial-of-service advisories for 8.23.1. Revisit the override when Miniflare updates its pin.
+
 ## 0.3.6 · Mobile play and replay controls
 
 - Fit the board and both clocks on landscape phones. Keep all four promotion choices accessible on narrow screens.

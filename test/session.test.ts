@@ -152,6 +152,11 @@ test('local save data excludes unknown fields and never accesses room keys', (t)
   store('view', { theme: 'sage', sound: false, token: 'unused' })
   assert.deepEqual(read('view'), { theme: 'sage', sound: false })
   assert.ok(!data.get('knight-v1-view')?.includes('unused'))
+  for (const theme of ['grove', 'sage', 'clay', 'violet']) {
+    assert.ok(store('view', { theme, compact: true }))
+    assert.deepEqual(read('view'), { theme, compact: true })
+  }
+  assert.equal(store('view', { compact: 'true' }), false)
   data.set('knight-v1-view', '["clay"]')
   assert.equal(read('view'), null)
   data.set('knight-v1-solved-2', '"yes"')

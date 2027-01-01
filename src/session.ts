@@ -26,6 +26,10 @@ export const defaults: Options = { opponent: 'bot', human: 'w', level: 'medium' 
 export const names = { once: 'Knight Shift', pawn: 'Take My Pawn', plain: 'Plain Six' }
 export const colors = { w: 'White', b: 'Black' }
 export const levels = { easy: 'Easy', medium: 'Medium', hard: 'Hard' }
+export const themes = ['grove', 'violet', 'sage', 'clay'] as const
+export function isTheme(value: unknown): value is (typeof themes)[number] {
+  return themes.some((theme) => theme === value)
+}
 
 export function append(s: Session, m: Move) {
   const position = s.positions.at(-1)!
@@ -76,7 +80,7 @@ function localData(key: string, value: unknown) {
   const fields =
     key === 'game'
       ? ['opponent', 'human', 'level', 'hash', 'resigned']
-      : ['theme', 'coords', 'hints', 'motion', 'sound']
+      : ['theme', 'compact', 'coords', 'hints', 'motion', 'sound']
   const selected: Record<string, string | boolean> = {}
   for (const name of fields) {
     if (!Object.hasOwn(record, name)) continue
@@ -84,7 +88,7 @@ function localData(key: string, value: unknown) {
     if (key === 'game') {
       if (typeof field === 'string') selected[name] = field
     } else if (name === 'theme') {
-      if (field === 'sage' || field === 'clay' || field === 'violet') selected[name] = field
+      if (isTheme(field)) selected[name] = field
     } else if (typeof field === 'boolean') selected[name] = field
   }
   return Object.keys(selected).length ? selected : null

@@ -1,6 +1,9 @@
 import {
   Volume2,
   VolumeX,
+  PanelLeftClose,
+  PanelLeftOpen,
+  Clapperboard,
   Swords,
   Puzzle,
   BookOpen,
@@ -46,6 +49,9 @@ import {
 const icons = {
   Volume2,
   VolumeX,
+  PanelLeftClose,
+  PanelLeftOpen,
+  Clapperboard,
   Swords,
   Puzzle,
   BookOpen,
@@ -104,16 +110,16 @@ export function icon(name: Icon, size = 20) {
 export function avatar(kind: 'bot' | 'w' | 'b') {
   return kind === 'bot'
     ? `<svg class="avatar" aria-hidden="true" viewBox="0 0 48 48" fill="none">
-    <rect width="48" height="48" rx="13" fill="#a68ae3"/>
-    <path d="M4 45q6-12 20-12t20 12l-4 3H8z" fill="#382c63"/>
-    <path d="M24 8v7" stroke="#2f2651" stroke-width="3"/><circle cx="24" cy="8" r="3.1" fill="#f1ebff" stroke="#32234f" stroke-width="1.6"/>
-    <rect x="4" y="21" width="40" height="10" rx="4" fill="#30234e"/>
-    <rect x="8" y="13" width="32" height="24" rx="9" fill="#e8deff" stroke="#30234e" stroke-width="2.2"/>
-    <rect x="12" y="18" width="24" height="14" rx="6" fill="#30234e"/>
-    <path d="M18 24v3M30 24v3" stroke="#d1fb85" stroke-linecap="round" stroke-width="3.5"/>
+    <rect width="48" height="48" rx="13" fill="#78b6cf"/>
+    <path d="M4 45q6-12 20-12t20 12l-4 3H8z" fill="#233c50"/>
+    <path d="M24 8v7" stroke="#1a3443" stroke-width="3"/><circle cx="24" cy="8" r="3.1" fill="#edfaff" stroke="#1f3546" stroke-width="1.6"/>
+    <rect x="4" y="21" width="40" height="10" rx="4" fill="#192e3e"/>
+    <rect x="8" y="13" width="32" height="24" rx="9" fill="#ecf7fb" stroke="#192e3e" stroke-width="2.2"/>
+    <rect x="12" y="18" width="24" height="14" rx="6" fill="#192e3e"/>
+    <path d="M18 24v3M30 24v3" stroke="#b2ed83" stroke-linecap="round" stroke-width="3.5"/>
     </svg>`
     : `<svg class="avatar" aria-hidden="true" viewBox="0 0 48 48">
-    <rect width="48" height="48" rx="13" fill="${kind === 'w' ? '#bfeb76' : '#9ab8f5'}"/>
+    <rect width="48" height="48" rx="13" fill="${kind === 'w' ? '#a4cf70' : '#e3af69'}"/>
     <path d="M6 45c1-9 8-14 18-14s17 5 18 14l-6 3H12Z" fill="#20232b"/>
     <path d="M18 30v6l6 4 6-4v-6" fill="#f7d2a4" stroke="#22212c" stroke-width="2"/>
     <path d="M12 19c-4 0-4 8 1 8l2 3q9 10 18 0l2-3c5 0 5-8 1-8V11H12Z" fill="#ffe0ae" stroke="#22212c" stroke-width="2"/>
